@@ -1,3 +1,4 @@
+import type { BackupFolder } from '../db/BackupFolder'
 import { eq, sql as query } from 'drizzle-orm'
 import { queryBuilder } from '../db/SQL'
 import { manifest } from '../db/schema'
@@ -9,9 +10,8 @@ import Locations from '../config/locations'
 export type Entry = { id: string; path: string; name: string; date?: string }
 export type Library = Awaited<ReturnType<typeof inventory>>
 
-export async function original(folder: FileSystemDirectoryHandle, item: Entry) {
-  const directory = await folder.getDirectoryHandle(item.id.slice(0, 2))
-  return (await directory.getFileHandle(item.id)).getFile()
+export async function original(folder: BackupFolder, item: Entry) {
+  return folder.getFile(item.id)
 }
 
 export async function readDatabase<T>(
@@ -27,10 +27,7 @@ export async function readDatabase<T>(
   }
 }
 
-export async function inventory(
-  sql: Sqlite3Static,
-  folder: FileSystemDirectoryHandle
-) {
+export async function inventory(sql: Sqlite3Static, folder: BackupFolder) {
   const photos: Entry[] = []
   const files: Entry[] = []
   const assets = new Map<string, Entry>()
@@ -39,9 +36,7 @@ export async function inventory(
   let catalog: Entry | undefined
   const ids = new Set<string>()
   try {
-    const indexFile = await (
-      await folder.getFileHandle('Manifest.db')
-    ).getFile()
+    const indexFile = await folder.getFile('Manifest.db')
     await readDatabase(sql, indexFile, (db) => {
       const filesQuery = queryBuilder
         .select({
@@ -143,7 +138,7 @@ export function save(blob: Blob, name: string) {
 }
 
 export async function archive(
-  folder: FileSystemDirectoryHandle,
+  folder: BackupFolder,
   items: Entry[],
   filename: string
 ) {

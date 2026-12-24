@@ -1,3 +1,4 @@
+import type { BackupFolder } from '../db/BackupFolder'
 import {
   ChevronLeft,
   Search,
@@ -15,7 +16,7 @@ import {
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { archive, original, save, type Entry } from '../repositories/Library'
 
-type Props = { folder: FileSystemDirectoryHandle; item: Entry }
+type Props = { folder: BackupFolder; item: Entry }
 const mime: Record<string, string> = {
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
@@ -237,7 +238,7 @@ export default function MediaBrowser({
   entries,
   photos,
 }: {
-  folder: FileSystemDirectoryHandle
+  folder: BackupFolder
   entries: Entry[]
   photos: boolean
 }) {

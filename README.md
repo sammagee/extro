@@ -15,16 +15,16 @@ npm run dev
 yarn dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:5173/app/](http://localhost:5173/app/) with your browser to see the result.
 
 ## Usage
 
-> Please note that this project uses new web technologies, such as the File System Access API.
-> As such, you may only be able to use it on modern browsers (currently only Chrome supports this technology).
-> The steps are also currently only documented to work on Mac, but a similar process may work on Windows and
-> Linux, so long as you are using a modern iOS backup folder and a modern browser as previously noted.
+Extro reads unencrypted backups locally. It uses the native folder picker when available
+and a directory input in browsers such as Safari and Firefox. On iOS and iPadOS 18.4+
+make the entire backup folder available in Files before selecting it. The browser may
+describe folder selection as an upload. File contents stay on the device.
 
-Steps are included on the home page of the app. They are as follows:
+Steps are included in the viewer at `/app/`. They are as follows:
 
 1. Plug your iPhone into your Mac, then open Finder. You should see your iPhone&apos;s name show up
     in Finder&apos;s sidebar. Click that name. Then click the &quot;Back Up&quot; button and wait for
@@ -38,7 +38,7 @@ Steps are included on the home page of the app. They are as follows:
     that is more easily accessible (e.g. your <code>Downloads</code> folder).
 
 3. Click the "Open Backup Folder" button and navigate to and select the folder you just moved (e.g.
-    `Downloads/00000000-0000000000000000`). As noted above, this currently only works with Google Chrome.
+    `Downloads/00000000-0000000000000000`).
 
 4. Choose what you would like to view. We currently support viewing and downloading Messages; more features
     will be added in the future.

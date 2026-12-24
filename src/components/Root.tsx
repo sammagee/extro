@@ -1,3 +1,9 @@
+import {
+  nativeFolder,
+  selectedFolder,
+  type BackupFolder,
+} from '../db/BackupFolder'
+import { hasNativePicker } from '../utils/support'
 import { List } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
 import { Sqlite3Static } from '@sqlite.org/sqlite-wasm'
@@ -27,14 +33,14 @@ enum Step {
 
 const Root = () => {
   const [sql, setSql] = useState<Sqlite3Static | null>(null)
-  const [backupFolder, setBackupFolder] =
-    useState<FileSystemDirectoryHandle | null>(null)
+  const [backupFolder, setBackupFolder] = useState<BackupFolder | null>(null)
   const [library, setLibrary] = useState<Library>()
   const [contacts, setContacts] = useState<ContactEntries | null>(null)
-  const [loadingContacts, setLoadingContacts] = useState<boolean>(false)
+  const [loadingBackup, setLoadingBackup] = useState<boolean>(false)
   const [step, setStep] = useState<Step>(Step.Backup)
   const backupBtn = useRef<HTMLButtonElement>(null)
   const locateBtn = useRef<HTMLButtonElement>(null)
+  const folderInput = useRef<HTMLInputElement>(null)
   const openBtn = useRef<HTMLButtonElement>(null)
   const choices = useRef<HTMLDivElement>(null)
   const voicemailsBtn = useRef<HTMLButtonElement>(null)
@@ -57,13 +63,23 @@ const Root = () => {
     }, 100)
   }
 
-  const view = async () => {
-    if (!sql) return
+  const view = async (files?: FileList) => {
+    if (!sql || loadingBackup) return
+    if (!files && !hasNativePicker()) {
+      folderInput.current?.click()
+      return
+    }
     try {
-      const folder = await window.showDirectoryPicker()
+      const source = files ?? (await window.showDirectoryPicker())
       // Unmount the previous lists and close their databases before switching.
       setContacts(null)
-      setLoadingContacts(true)
+      setLoadingBackup(true)
+      setBackupFolder(null)
+      setLibrary(undefined)
+      const folder =
+        source instanceof FileList
+          ? await selectedFolder(source)
+          : nativeFolder(source)
       const nextLibrary = await inventory(sql, folder)
       let nextContacts: ContactEntries = {}
       try {
@@ -88,7 +104,7 @@ const Root = () => {
       }
       return
     } finally {
-      setLoadingContacts(false)
+      setLoadingBackup(false)
     }
     setStep(Step.View)
     setTimeout(() => {
@@ -115,9 +131,17 @@ const Root = () => {
           </p>
 
           <Info type="note">
-            Please note that the given steps are currently only written for use
-            on a Mac. Updated steps for Windows and Linux may be provided at a
-            future date.
+            These steps use Finder on a Mac. If you already have an unencrypted
+            backup, you can open its folder directly in step 3. On iPhone or
+            iPad, make the folder available in Files first (iOS or iPadOS 18.4
+            or later).
+            <button
+              className="block mt-2 underline"
+              disabled={loadingBackup}
+              onClick={open}
+            >
+              Go to Open Backup Folder
+            </button>
           </Info>
 
           <ol>
@@ -178,31 +202,41 @@ const Root = () => {
                 open={step === Step.Open}
               >
                 <p className="!mt-2 text-base">
-                  Click the button below and navigate to and select the folder
-                  you just moved (e.g.{' '}
+                  Select the folder containing <code>Manifest.db</code> (e.g.{' '}
                   <code>Downloads/00000000-0000000000000000</code>).
                 </p>
 
-                <Info type="note">
-                  This will currently only work in the latest versions of{' '}
-                  <a
-                    className="focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    href="https://www.google.com/chrome/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Google Chrome
-                  </a>
-                </Info>
+                {!hasNativePicker() && (
+                  <Info type="note">
+                    Your browser may ask to upload the folder. Extro reads the
+                    files locally on this device. Large folders can take a
+                    moment to open.
+                  </Info>
+                )}
+
+                <input
+                  hidden
+                  ref={folderInput}
+                  type="file"
+                  webkitdirectory=""
+                  multiple
+                  onChange={(event) => {
+                    const files = event.currentTarget.files
+                    if (files?.length) void view(files)
+                  }}
+                  onClick={(event) => {
+                    event.currentTarget.value = ''
+                  }}
+                />
 
                 <Button
                   ref={openBtn}
                   className="w-full mt-6"
-                  disabled={!sql || loadingContacts}
-                  loading={loadingContacts}
-                  onClick={view}
+                  disabled={!sql || loadingBackup}
+                  loading={loadingBackup}
+                  onClick={() => view()}
                 >
-                  {loadingContacts && (
+                  {loadingBackup && (
                     <span className="flex-shrink-0 inline-block w-5" />
                   )}
 
@@ -210,9 +244,7 @@ const Root = () => {
                     Open Backup Folder
                   </span>
 
-                  {loadingContacts && (
-                    <LoadingIndicator color="text-brand-100" />
-                  )}
+                  {loadingBackup && <LoadingIndicator color="text-brand-100" />}
                 </Button>
               </Details>
             </li>

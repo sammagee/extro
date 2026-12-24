@@ -1,3 +1,4 @@
+import type { BackupFolder } from '../db/BackupFolder'
 import ScrollArea from './ScrollArea'
 import CategoryButton from './CategoryButton'
 import { Images, Folder, StickyNote } from 'lucide-react'
@@ -14,7 +15,7 @@ import Notes from './Notes'
 
 export type BrowserProps = {
   library: Library
-  folder: FileSystemDirectoryHandle
+  folder: BackupFolder
   sql: Sqlite3Static
 }
 

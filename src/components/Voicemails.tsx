@@ -50,12 +50,7 @@ const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
   >()
   const getFile = async (id: string) => {
     const location = filehash(`Library/Voicemail/${id}.amr`)
-    const dirHandle = await backupFolder?.getDirectoryHandle(
-      location.slice(0, 2)
-    )
-    const fileHandle = await dirHandle?.getFileHandle(location)
-
-    return await fileHandle?.getFile()
+    return backupFolder?.getFile(location)
   }
 
   const play = async (id: string) => {
