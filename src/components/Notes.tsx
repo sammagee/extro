@@ -1,0 +1,180 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Database } from 'sql.js'
+import { decodeNote, noteList } from '../repositories/Notes'
+import { original, save } from '../repositories/Library'
+import type { BrowserProps } from './LibraryBrowser'
+
+type Note = ReturnType<typeof noteList>[number]
+
+export default function Notes({ sql, folder, library }: BrowserProps) {
+  const database = useRef<Database | null>(null)
+  const body = useRef<HTMLDivElement>(null)
+  const [list, setList] = useState<Note[]>()
+  const [group, setGroup] = useState('')
+  const [note, setNote] = useState<Note>()
+  const [content, setContent] = useState<ReturnType<typeof decodeNote>>()
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let active = true
+    async function load() {
+      const file = await original(folder, library.notes!)
+      const data = await file.arrayBuffer()
+      if (!active) return
+      database.current = new sql.Database(new Uint8Array(data))
+      setList(noteList(database.current))
+    }
+    load().catch(() => setError('Could not read this Notes database.'))
+    return () => {
+      active = false
+      database.current?.close()
+      database.current = null
+    }
+  }, [sql, folder, library])
+
+  function open(item: Note) {
+    setNote(item)
+    setError('')
+    setContent(undefined)
+    if (item.locked) return setError('Locked note')
+    try {
+      const data = database.current!.exec(
+        'SELECT ZDATA FROM ZICNOTEDATA WHERE Z_PK=?',
+        [item.id]
+      )[0].values[0][0]
+      if (!(data instanceof Uint8Array)) throw new Error()
+      setContent(decodeNote(data, library.assets))
+    } catch {
+      setError('This note format is unavailable.')
+    }
+  }
+
+  async function exportHtml() {
+    if (!body.current || !note || !content) return
+    const copy = body.current.cloneNode(true) as HTMLElement
+    try {
+      for (const button of copy.querySelectorAll('button')) {
+        const item = content.runs[Number(button.dataset.index)].asset!
+        const file = await original(folder, item)
+        const link = document.createElement('a')
+        link.download = item.name
+        link.textContent = item.name
+        link.href = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result))
+          reader.onerror = reject
+          reader.readAsDataURL(
+            file.slice(0, file.size, 'application/octet-stream')
+          )
+        })
+        button.replaceWith(link)
+      }
+      save(
+        new Blob(
+          [
+            '<!doctype html><meta charset="utf-8"><style>body{font:18px/1.6 system-ui;max-width:42rem;margin:3rem auto;white-space:pre-wrap;overflow-wrap:anywhere}</style><body>',
+            copy.innerHTML,
+          ],
+          { type: 'text/html' }
+        ),
+        note.title + '.html'
+      )
+    } catch {
+      setError('Could not include all attachments.')
+    }
+  }
+
+  if (!list) return <p>{error || 'Opening Notes…'}</p>
+  if (!list.length) return <p>No notes found.</p>
+  if (!note)
+    return (
+      <>
+        <select
+          aria-label="Folder"
+          className="w-full bg-gray-800 rounded-lg p-2 text-yellow-300"
+          value={group}
+          onChange={(e) => setGroup(e.target.value)}
+        >
+          <option value="">All folders</option>
+          {Array.from(new Set(list.map((item) => item.folder))).map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+        </select>
+        {list
+          .filter((item) => !group || item.folder === group)
+          .map((item) => (
+            <button
+              key={item.id}
+              className="block w-full text-left border-b border-gray-700 py-3"
+              onClick={() => open(item)}
+            >
+              <strong className="block truncate">
+                {item.pinned && 'Pinned · '}
+                {item.title}
+              </strong>
+              <span className="block truncate text-sm text-gray-400">
+                {item.date} {item.locked ? 'Locked' : item.snippet}
+              </span>
+            </button>
+          ))}
+      </>
+    )
+  return (
+    <>
+      <button
+        className="text-yellow-300 py-3"
+        onClick={() => setNote(undefined)}
+      >
+        ‹ Notes
+      </button>
+      {error && <p role="alert">{error}</p>}
+      {content && (
+        <>
+          <div ref={body} className="whitespace-pre-wrap">
+            {content.runs.map((run, i) => (
+              <span
+                key={i}
+                style={{
+                  fontWeight: run.bold ? 'bold' : undefined,
+                  fontStyle: run.italic ? 'italic' : undefined,
+                }}
+              >
+                {run.checked !== undefined && (run.checked ? '☑ ' : '☐ ')}
+                {run.text}
+                {run.asset && (
+                  <button
+                    data-index={i}
+                    className="text-yellow-300"
+                    onClick={() =>
+                      original(folder, run.asset!)
+                        .then((file) => save(file, run.asset!.name))
+                        .catch(() => setError('Attachment missing'))
+                    }
+                  >
+                    {run.asset.name}
+                  </button>
+                )}
+              </span>
+            ))}
+            {content.remainder}
+          </div>
+          <div className="flex flex-wrap gap-4 text-yellow-300 py-4">
+            <button
+              onClick={() => {
+                const text = body
+                  .current!.textContent!.replaceAll('☑ ', '- [x] ')
+                  .replaceAll('☐ ', '- [ ] ')
+                save(
+                  new Blob([text], { type: 'text/markdown' }),
+                  note.title + '.md'
+                )
+              }}
+            >
+              Save Markdown
+            </button>
+            <button onClick={exportHtml}>Save HTML with files</button>
+          </div>
+        </>
+      )}
+    </>
+  )
+}

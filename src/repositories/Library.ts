@@ -1,0 +1,161 @@
+import { zipSync } from 'fflate'
+import type { SqlJsStatic, Database } from 'sql.js'
+import Locations from '../config/locations'
+
+export type Entry = { id: string; path: string; name: string; date?: string }
+export type Library = Awaited<ReturnType<typeof inventory>>
+
+export async function original(folder: FileSystemDirectoryHandle, item: Entry) {
+  const directory = await folder.getDirectoryHandle(item.id.slice(0, 2))
+  return (await directory.getFileHandle(item.id)).getFile()
+}
+
+export async function readDatabase<T>(
+  sql: SqlJsStatic,
+  file: File,
+  read: (db: Database) => T
+) {
+  const db = new sql.Database(new Uint8Array(await file.arrayBuffer()))
+  try {
+    return read(db)
+  } finally {
+    db.close()
+  }
+}
+
+export async function inventory(
+  sql: SqlJsStatic,
+  folder: FileSystemDirectoryHandle
+) {
+  const photos: Entry[] = []
+  const files: Entry[] = []
+  const assets = new Map<string, Entry>()
+  let notes: Entry | undefined
+  let catalog: Entry | undefined
+  const ids = new Set<string>()
+  try {
+    const manifest = await (await folder.getFileHandle('Manifest.db')).getFile()
+    await readDatabase(sql, manifest, (db) => {
+      db.each(
+        'SELECT fileID, domain, relativePath FROM Files WHERE flags = 1',
+        (row) => {
+          const id = String(row.fileID)
+          const domain = String(row.domain)
+          const path = String(row.relativePath)
+          const name = path.split('/').at(-1)
+          if (!name || !/^[a-f0-9]{40}$/i.test(id)) return
+          if (Object.values(Locations).includes(id)) ids.add(id)
+          const item: Entry = { id, path, name }
+          if (domain === 'CameraRollDomain' || domain === 'MediaDomain') {
+            if (
+              /^(Media\/)?DCIM\/.+\.(heic|heif|jpe?g|png|gif|webp|dng|mov|mp4|m4v)$/i.test(
+                path
+              )
+            )
+              photos.push(item)
+            if (path.endsWith('PhotoData/Photos.sqlite')) catalog = item
+          }
+          if (domain === 'AppDomainGroup-group.com.apple.notes') {
+            if (path === 'NoteStore.sqlite') notes = item
+            const identifier = path.match(/(?:^|\/)Media\/([^/]+)\//)?.[1]
+            if (identifier) assets.set(identifier.toLowerCase(), item)
+          }
+          if (
+            /^(AppDomain(Group)?-|HomeDomain$|MediaDomain$)/.test(domain) &&
+            /^(Documents|File Provider Storage|Library\/Mobile Documents|Media\/Downloads)\//.test(
+              path
+            )
+          ) {
+            files.push({
+              ...item,
+              path: domain.replace(/^AppDomain(Group)?-/, '') + '/' + path,
+            })
+          }
+        },
+        () => {}
+      )
+    })
+  } catch (error) {
+    // Older backups may have only the known hashed databases.
+    if (!(error instanceof DOMException && error.name === 'NotFoundError'))
+      throw error
+    for (const id of Object.values(Locations)) {
+      try {
+        await original(folder, { id, name: '', path: '' })
+        ids.add(id)
+      } catch {
+        /* Optional database */
+      }
+    }
+    if (!ids.size) throw error
+  }
+  if (catalog && photos.length) {
+    try {
+      const byPath = new Map(
+        photos.map((item) => [item.path.replace(/^Media\//, ''), item])
+      )
+      await readDatabase(sql, await original(folder, catalog), (db) => {
+        db.each(
+          "SELECT ZDIRECTORY, ZFILENAME, date(ZDATECREATED + 978307200, 'unixepoch') AS taken FROM ZASSET",
+          (row) => {
+            const photo = byPath.get(row.ZDIRECTORY + '/' + row.ZFILENAME)
+            if (photo && row.taken) photo.date = String(row.taken)
+          },
+          () => {}
+        )
+      })
+    } catch {
+      /* DCIM originals can still be browsed without Photos metadata. */
+    }
+  }
+  photos.sort(
+    (a, b) =>
+      (b.date ?? '').localeCompare(a.date ?? '') || b.path.localeCompare(a.path)
+  )
+  files.sort((a, b) => a.path.localeCompare(b.path))
+  return {
+    photos,
+    files,
+    notes,
+    assets,
+    messages: ids.has(Locations.SMS),
+    voicemail: ids.has(Locations.Voicemails),
+  }
+}
+
+export function save(blob: Blob, name: string) {
+  const link = document.createElement('a')
+  link.download = name.replace(/[\\/:*?"<>|]/g, '_')
+  link.href = URL.createObjectURL(blob)
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+}
+
+export async function archive(
+  folder: FileSystemDirectoryHandle,
+  items: Entry[],
+  filename: string
+) {
+  const data: Record<string, Uint8Array> = Object.create(null)
+  let size = 0
+  for (const item of items) {
+    if (
+      item.path
+        .split('/')
+        .some(
+          (part) =>
+            !part || part === '.' || part === '..' || /[\\:\0]/.test(part)
+        ) ||
+      item.path in data
+    )
+      throw new Error('Invalid or duplicate path')
+    const file = await original(folder, item)
+    size += file.size
+    if (size > 256 * 1024 * 1024) throw new Error('Folder too large')
+    data[item.path] = new Uint8Array(await file.arrayBuffer())
+  }
+  save(
+    new Blob([new Uint8Array(zipSync(data, { level: 0 }))]),
+    filename + '.zip'
+  )
+}

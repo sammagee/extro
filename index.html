@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" class="font-sans antialiased">
   <head>
-    <title>Extro — Save messages and voicemails from your iPhone backup</title>
+    <title>Extro — Browse and save your iPhone backup</title>
 
     <meta charset="UTF-8" />
     <meta name="author" content="Sam Magee" />
@@ -11,19 +11,19 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="theme-color" content="#131315" />
 
-    <meta name="description" content="Read and save messages and voicemails from a local iPhone backup in your browser." />
+    <meta name="description" content="Browse messages, photos, files, notes and voicemails from a local iPhone backup in your browser." />
 
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://extro.app" />
     <meta property="og:site_name" content="Extro" />
     <meta property="og:title" content="Extro" />
-    <meta property="og:description" content="Read and save messages and voicemails from a local iPhone backup in your browser." />
+    <meta property="og:description" content="Browse messages, photos, files, notes and voicemails from a local iPhone backup in your browser." />
     <meta property="og:image" content="https://extro.app/pwa/images/social/social-card.jpg" />
     
     <meta property="twitter:card" content="summary_large_image" />
     <meta property="twitter:url" content="https://extro.app" />
     <meta property="twitter:title" content="Extro" />
-    <meta property="twitter:description" content="Read and save messages and voicemails from a local iPhone backup in your browser." />
+    <meta property="twitter:description" content="Browse messages, photos, files, notes and voicemails from a local iPhone backup in your browser." />
     <meta property="twitter:image" content="https://extro.app/pwa/images/social/social-card.jpg" />
 
     <link rel="icon" type="image/png" href="/src/assets/favicon.png" />
@@ -74,7 +74,7 @@
 
     <main>
       <h1>Your iPhone backup,<br /><span>in your browser.</span></h1>
-      <p>Read your messages, replay voicemails, and save entire conversations from a local iPhone backup.</p>
+      <p>Browse and save the things you care about from a local, unencrypted backup.</p>
       <a class="start" href="/app/">
         Open Extro
         <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
@@ -83,12 +83,71 @@
       </a>
     </main>
 
-    <div class="conversation" aria-hidden="true">
-      <div class="date">June 12, 2014 at 7:14 PM</div>
-      <div class="incoming">Are you outside?</div>
-      <div class="outgoing">Look out the window.</div>
-      <div class="incoming">You brought the dog!</div>
-    </div>
+    <section aria-label="Explore capabilities">
+      <details class="messages">
+        <summary>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a9 8 0 0 1-9 8q-2 0-4-.7L3 20l1.6-4.5A9 8 0 1 1 21 11Z"/></svg>
+          Messages
+          <span class="toggle" aria-hidden="true"></span>
+          <span class="scene" aria-hidden="true">
+            <span class="incoming">Made it to the lake?</span>
+            <span class="outgoing">Just in time for sunset.</span>
+            <span class="incoming">Save me a spot!</span>
+          </span>
+        </summary>
+        <p>Scroll through long conversations and group chats. Save a whole thread as an offline HTML page.</p>
+      </details>
+      <details class="photos">
+        <summary>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m4 19 5-5 3 3 5-6 4 4"/></svg>
+          Photos
+          <span class="toggle" aria-hidden="true"></span>
+          <span class="scene" aria-hidden="true">
+            <img src="/src/assets/peak.webp" alt="" />
+            <img src="/src/assets/shore.webp" alt="" />
+            <img src="/src/assets/lake.webp" alt="" />
+          </span>
+        </summary>
+        <p>Browse camera roll photos and videos by date. Save originals, keep matching photo and video pairs together, or convert HEIC to JPEG.</p>
+      </details>
+      <details class="files">
+        <summary>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6q0-2 2-2h5l3 3h6q2 0 2 2v9q0 2-2 2H5q-2 0-2-2Z"/></svg>
+          Files
+          <span class="toggle" aria-hidden="true"></span>
+          <span class="scene" aria-hidden="true">
+            <span class="folder"><i></i><i></i></span>
+          </span>
+        </summary>
+        <p>Explore local app documents by folder. Preview individual files or download a folder as a ZIP up to 256 MB.</p>
+      </details>
+      <details class="notes">
+        <summary>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 9h18M7 13h10M7 17h6"/></svg>
+          Notes
+          <span class="toggle" aria-hidden="true"></span>
+          <span class="scene" aria-hidden="true">
+            <span class="paper">
+              <strong>Cabin weekend</strong>
+              <span>Pack camera</span>
+              <span>Buy coffee</span>
+            </span>
+          </span>
+        </summary>
+        <p>Read unlocked notes and checklists. Save Markdown for editing or an HTML copy with available attachments.</p>
+      </details>
+      <details class="voicemail">
+        <summary>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="4.5"/><circle cx="18" cy="12" r="4.5"/><path d="M6 16.5h12"/></svg>
+          Voicemail
+          <span class="toggle" aria-hidden="true"></span>
+          <span class="scene" aria-hidden="true">
+            <span class="wave"><i style="--height:11%"></i><i style="--height:21%"></i><i style="--height:14%"></i><i style="--height:41%"></i><i style="--height:74%"></i><i style="--height:49%"></i><i style="--height:68%"></i><i style="--height:29%"></i><i style="--height:36%"></i><i style="--height:13%"></i><i style="--height:22%"></i><i style="--height:52%"></i><i style="--height:92%"></i><i style="--height:64%"></i><i style="--height:35%"></i><i style="--height:77%"></i><i style="--height:44%"></i><i style="--height:27%"></i><i style="--height:46%"></i><i style="--height:58%"></i><i style="--height:30%"></i><i style="--height:21%"></i><i style="--height:10%"></i><i style="--height:17%"></i><i style="--height:29%"></i><i style="--height:69%"></i><i style="--height:87%"></i><i style="--height:55%"></i><i style="--height:68%"></i><i style="--height:33%"></i><i style="--height:48%"></i><i style="--height:18%"></i><i style="--height:32%"></i><i style="--height:24%"></i><i style="--height:11%"></i></span>
+          </span>
+        </summary>
+        <p>Listen to saved voicemails and download the original AMR recordings.</p>
+      </details>
+    </section>
 
     <footer>
       <span>

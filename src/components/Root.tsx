@@ -3,6 +3,8 @@ import { SqlJsStatic } from 'sql.js'
 import BackupContext from '../contexts/BackupContext'
 import ContactsContext from '../contexts/ContactsContext'
 import DatabaseFactory from '../db/DatabaseFactory'
+import { inventory, type Library } from '../repositories/Library'
+import LibraryBrowser from './LibraryBrowser'
 import SQL from '../db/SQL'
 import ContactRepository, {
   ContactEntries,
@@ -26,13 +28,14 @@ const Root = () => {
   const [sql, setSql] = useState<SqlJsStatic | null>(null)
   const [backupFolder, setBackupFolder] =
     useState<FileSystemDirectoryHandle | null>(null)
+  const [library,setLibrary] = useState<Library>()
   const [contacts, setContacts] = useState<ContactEntries | null>(null)
   const [loadingContacts, setLoadingContacts] = useState<boolean>(false)
   const [step, setStep] = useState<Step>(Step.Backup)
   const backupBtn = useRef<HTMLButtonElement>(null)
   const locateBtn = useRef<HTMLButtonElement>(null)
   const openBtn = useRef<HTMLButtonElement>(null)
-  const conversationsBtn = useRef<HTMLButtonElement>(null)
+  const choices = useRef<HTMLDivElement>(null)
   const voicemailsBtn = useRef<HTMLButtonElement>(null)
 
   const locate = () => {
@@ -60,18 +63,25 @@ const Root = () => {
       // Unmount the previous lists and close their databases before switching.
       setContacts(null)
       setLoadingContacts(true)
-      const db = await DatabaseFactory.create(sql, folder, 'AddressBook')
+      const nextLibrary = await inventory(sql, folder)
+      let nextContacts: ContactEntries = {}
       try {
-        const nextContacts = await new ContactRepository(db).getAll()
-        setBackupFolder(folder)
-        setContacts(nextContacts)
-      } finally {
-        db.close()
+        const db = await DatabaseFactory.create(sql, folder, 'AddressBook')
+        try {
+          nextContacts = await new ContactRepository(db).getAll()
+        } finally {
+          db.close()
+        }
+      } catch {
+        // Contacts only provide display names for calls and messages.
       }
+      setLibrary(nextLibrary)
+      setBackupFolder(folder)
+      setContacts(nextContacts)
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) {
         setStep(Step.Open)
-        window.alert('Could not read contacts. Choose an unencrypted iPhone backup folder.')
+        window.alert('Could not read the backup index. Choose an unencrypted iPhone backup folder.')
       }
       return
     } finally {
@@ -79,9 +89,11 @@ const Root = () => {
     }
     setStep(Step.View)
     setTimeout(() => {
-      if (!conversationsBtn.current) return
-      scrollTo(conversationsBtn.current)
-      conversationsBtn.current.focus()
+      const first = choices.current?.querySelector('button')
+      if (first) {
+        scrollTo(first)
+        first.focus()
+      } else choices.current?.scrollIntoView()
     }, 100)
   }
 
@@ -216,11 +228,17 @@ const Root = () => {
                 }
                 open={step === Step.View}
               >
-                {contacts && (
-                  <div className="grid grid-cols-2 gap-3">
-                    <Conversations ref={conversationsBtn} />
-
-                    <Voicemails ref={voicemailsBtn} />
+                {contacts && library && backupFolder && sql && (
+                  <div ref={choices}>
+                    <div className="grid sm:grid-cols-2 gap-x-3">
+                      {library.messages && <Conversations />}
+                      {library.voicemail && <Voicemails ref={voicemailsBtn} />}
+                      <LibraryBrowser library={library} folder={backupFolder} sql={sql} />
+                    </div>
+                    <p className="text-sm text-gray-400">
+                      {!library.messages && !library.voicemail && !library.photos.length && !library.files.length && !library.notes && 'No supported items found. '}
+                      Only items listed in this backup appear here. iCloud-synced content may be missing.
+                    </p>
                   </div>
                 )}
               </Details>
