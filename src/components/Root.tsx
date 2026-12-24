@@ -251,10 +251,7 @@ const Root = () => {
             <li>
               <Details
                 summary="Choose what you would like to export"
-                disabled={
-                  [Step.Backup, Step.Locate, Step.Open].includes(step) ||
-                  !contacts
-                }
+                disabled={!backupFolder}
                 open={step === Step.View}
               >
                 {contacts && library && backupFolder && sql && (
