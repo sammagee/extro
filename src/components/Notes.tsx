@@ -184,6 +184,9 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
                     aria-label={run.checked ? 'Checked' : 'Unchecked'}
                     className="inline-block align-middle mr-2 text-yellow-300"
                   >
+                    <span style={{ fontSize: 0 }}>
+                      {run.checked ? '☑ ' : '☐ '}
+                    </span>
                     {run.checked ? (
                       <CircleCheck size={18} />
                     ) : (
