@@ -54,7 +54,29 @@ const Root = () => {
   }
 
   const view = async () => {
-    await showDirectoryPicker()
+    if (!sql) return
+    try {
+      const folder = await window.showDirectoryPicker()
+      // Unmount the previous lists and close their databases before switching.
+      setContacts(null)
+      setLoadingContacts(true)
+      const db = await DatabaseFactory.create(sql, folder, 'AddressBook')
+      try {
+        const nextContacts = await new ContactRepository(db).getAll()
+        setBackupFolder(folder)
+        setContacts(nextContacts)
+      } finally {
+        db.close()
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) {
+        setStep(Step.Open)
+        window.alert('Could not read contacts. Choose an unencrypted iPhone backup folder.')
+      }
+      return
+    } finally {
+      setLoadingContacts(false)
+    }
     setStep(Step.View)
     setTimeout(() => {
       if (!conversationsBtn.current) return
@@ -62,33 +84,6 @@ const Root = () => {
       conversationsBtn.current.focus()
     }, 100)
   }
-
-  const showDirectoryPicker = async () => {
-    if (typeof window === 'undefined') return
-    try {
-      setBackupFolder(await window.showDirectoryPicker())
-    } catch (e) {
-      console.log(e)
-    }
-  }
-
-  useEffect(() => {
-    if (sql && backupFolder) {
-      const loadContacts = async () => {
-        setLoadingContacts(true)
-        const db = await DatabaseFactory.create(
-          sql,
-          backupFolder,
-          'AddressBook'
-        )
-        const contacts = await new ContactRepository(db).getAll()
-        setContacts(contacts)
-        setLoadingContacts(false)
-        setStep(Step.View)
-      }
-      loadContacts()
-    }
-  }, [sql, backupFolder])
 
   useEffect(() => backupBtn.current?.focus(), [backupBtn])
 
@@ -194,7 +189,7 @@ const Root = () => {
                 <Button
                   ref={openBtn}
                   className="w-full mt-6"
-                  disabled={loadingContacts}
+                  disabled={!sql || loadingContacts}
                   loading={loadingContacts}
                   onClick={view}
                 >
@@ -217,15 +212,17 @@ const Root = () => {
                 summary="Choose what you would like to export"
                 disabled={
                   [Step.Backup, Step.Locate, Step.Open].includes(step) ||
-                  !parent
+                  !contacts
                 }
                 open={step === Step.View}
               >
-                <div className="grid grid-cols-2 gap-3">
-                  <Conversations ref={conversationsBtn} />
+                {contacts && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <Conversations ref={conversationsBtn} />
 
-                  <Voicemails ref={voicemailsBtn} />
-                </div>
+                    <Voicemails ref={voicemailsBtn} />
+                  </div>
+                )}
               </Details>
             </li>
           </ol>
