@@ -84,7 +84,6 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
             {selectedConversation && (
               <Button
                 variant="secondary"
-                className="border border-gray-600 bg-gray-700 hover:bg-gray-600"
                 offsetClass="ml-3 focus:ring-offset-gray-800"
                 onClick={downloadMessages}
               >

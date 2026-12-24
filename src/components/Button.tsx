@@ -30,8 +30,8 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         disabled || loading ? 'hover:bg-brand-500' : 'hover:bg-brand-400'
       ),
       secondary: clsx(
-        'text-gray-200 focus:ring-2 focus:outline-none focus:ring-gray-700',
-        !(disabled || loading) && 'hover:bg-gray-700'
+        'border border-neutral-600 bg-transparent text-gray-200 focus:ring-2 focus:outline-none focus:ring-neutral-400',
+        !(disabled || loading) && 'hover:border-neutral-400 hover:text-white'
       ),
     }[variant]
 
