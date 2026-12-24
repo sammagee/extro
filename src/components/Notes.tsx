@@ -123,7 +123,7 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
   }
   if (!note) {
     const visible = list.filter((item) => !group || item.folderId === group)
-    const sections = Map.groupBy(visible, (item) => {
+    function sectionTitle(item: Note) {
       if (item.pinned) return 'Pinned'
       if (!item.date) return 'Undated'
       return item.date.toLocaleDateString(undefined, {
@@ -133,7 +133,14 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
             ? undefined
             : 'numeric',
       })
-    })
+    }
+    const sections = new Map<string, Note[]>()
+    for (const item of visible) {
+      const title = sectionTitle(item)
+      const section = sections.get(title)
+      if (section) section.push(item)
+      else sections.set(title, [item])
+    }
     return (
       <>
         {warning}
