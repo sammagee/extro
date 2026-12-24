@@ -360,9 +360,7 @@ export default function MediaBrowser({
               .map((item, i, list) => (
                 <Fragment key={item.id}>
                   {photos &&
-                    (!i ||
-                      list[i - 1].date?.slice(0, 7) !==
-                        item.date?.slice(0, 7)) && (
+                    (!i || monthLabel(list[i - 1]) !== monthLabel(item)) && (
                       <h3 className="col-span-full font-semibold py-2">
                         {monthLabel(item)}
                       </h3>
