@@ -1,7 +1,14 @@
 import ScrollArea from './ScrollArea'
 import clsx from 'clsx'
 import dayjs from 'dayjs'
-import { memo, useContext, useLayoutEffect, useRef, useState } from 'react'
+import {
+  memo,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 
 import PreferencesContext, {
   VisibilityMode,
@@ -11,17 +18,49 @@ import Message from '../models/Message'
 import MessageRepository from '../repositories/MessageRepository'
 import Avatar from './Avatar'
 
+type ObservePage = (
+  element: HTMLDivElement,
+  resize: (height?: number) => void
+) => () => void
+
 export default function Messages({
   repository,
 }: {
   repository: MessageRepository
 }) {
   const container = useRef<HTMLDivElement>(null)
+  // Share one observer across the thread, including offscreen spacers.
+  const visibility = useRef<IntersectionObserver | null>(null)
+  const resizePages = useRef(new Map<Element, (height?: number) => void>())
+  const observePage = useCallback<ObservePage>((element, resize) => {
+    const callbacks = resizePages.current
+    const observer = (visibility.current ??= new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          callbacks.get(entry.target)?.(
+            entry.isIntersecting ? undefined : entry.boundingClientRect.height
+          )
+        }
+      },
+      { root: container.current, rootMargin: '800px 0px 360px' }
+    ))
+    callbacks.set(element, resize)
+    observer.observe(element)
+    return () => {
+      callbacks.delete(element)
+      observer.unobserve(element)
+    }
+  }, [])
+
+  const previousHeight = useRef(0)
+  const pageObserver = useRef<IntersectionObserver | null>(null)
   const sentinel = useRef<HTMLDivElement>(null)
   const [pages, setPages] = useState<Message[][]>([])
 
   useLayoutEffect(() => {
-    const cursor = repository.pages()
+    // Keep each prepend small enough to fit between high-refresh frames.
+    previousHeight.current = 0
+    const cursor = repository.pages(5)
     const first = cursor.next().value
     setPages(first ? [first.reverse()] : [])
     const observer = new IntersectionObserver(
@@ -32,40 +71,49 @@ export default function Messages({
           observer.disconnect()
           return
         }
+        observer.disconnect()
+        previousHeight.current = container.current!.scrollHeight
         older.reverse()
         setPages((current) => [older, ...current])
       },
-      { root: container.current, rootMargin: '240px 0px 0px' }
+      { root: container.current, rootMargin: '720px 0px 0px' }
     )
-    observer.observe(sentinel.current!)
+    pageObserver.current = observer
     return () => {
+      pageObserver.current = null
       observer.disconnect()
       cursor.return()
     }
   }, [repository])
 
   useLayoutEffect(() => {
-    if (pages.length !== 1 || !container.current) return
-    // Move focus off the removed conversation button without scrolling an
-    // older row into view. In column-reverse the latest message is at zero.
-    container.current.focus({ preventScroll: true })
-    container.current.scrollTop = 0
-  }, [pages.length])
+    const viewport = container.current
+    if (!viewport || !pages.length) return
+    if (pages.length === 1) {
+      viewport.focus({ preventScroll: true })
+      viewport.scrollTop = viewport.scrollHeight
+    } else {
+      // Compensate for the new rows before paint. Reverse flex scrolling
+      // can also move the wheel animation target when the origin shifts.
+      viewport.scrollTop += viewport.scrollHeight - previousHeight.current
+    }
+    // A short page can leave the sentinel inside the prefetch margin.
+    pageObserver.current?.observe(sentinel.current!)
+  }, [pages])
 
-  // A single bottom-aligned flex child keeps scrollTop relative to the newest
-  // message. Prepending history above it leaves the reading position intact.
   return (
     <ScrollArea
       id="messages"
       ref={container}
       tabIndex={0}
-      className="mt-4 flex flex-col-reverse [overflow-anchor:none]"
+      className="mt-4 [overflow-anchor:none]"
       style={{ maxHeight: 'min(48vh, 28rem)' }}
     >
       <div ref={sentinel} className="h-px" />
       {pages.map((page, i) => (
         <MessagePage
           key={page[0].id}
+          observePage={observePage}
           messages={page}
           previousMessage={pages[i - 1]?.at(-1)}
           nextMessage={pages[i + 1]?.[0]}
@@ -76,10 +124,12 @@ export default function Messages({
 }
 
 const MessagePage = memo(function MessagePage({
+  observePage,
   messages,
   previousMessage,
   nextMessage,
 }: {
+  observePage: ObservePage
   messages: Message[]
   previousMessage?: Message
   nextMessage?: Message
@@ -89,20 +139,17 @@ const MessagePage = memo(function MessagePage({
   const page = useRef<HTMLDivElement>(null)
   const [spacerHeight, setSpacerHeight] = useState<number>()
 
-  useLayoutEffect(() => {
-    const element = page.current!
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setSpacerHeight(entry.isIntersecting ? undefined : element.offsetHeight)
-      },
-      { root: element.parentElement!.parentElement, rootMargin: '480px 0px' }
-    )
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
+  useLayoutEffect(
+    () => observePage(page.current!, setSpacerHeight),
+    [observePage]
+  )
 
   return (
-    <div ref={page} data-page={messages[0].id} style={{ height: spacerHeight }}>
+    <div
+      ref={page}
+      data-page={messages[0].id}
+      style={{ height: spacerHeight, contain: 'layout style' }}
+    >
       {spacerHeight === undefined &&
         messages.map((message, offset) => {
           const previous = messages[offset - 1] ?? previousMessage

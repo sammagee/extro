@@ -15,7 +15,7 @@ export default class MessageRepository {
   ) {}
 
   // Keep the sorted cursor between pages so SQLite only sorts the thread once.
-  *pages() {
+  *pages(pageSize = Data.limit) {
     const query = querySql`
       SELECT message.ROWID, (SELECT id FROM handle WHERE ROWID = message.handle_id),
         ${querySql.raw(parseTimestamp('message.date'))}, message.is_from_me, message.text, message.service, ${attributedBody(this.db)}
@@ -49,7 +49,7 @@ export default class MessageRepository {
           messageText(text, body)
         )
       )
-      if (page.length === Data.limit) {
+      if (page.length === pageSize) {
         yield page
         page = []
       }
