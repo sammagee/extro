@@ -7,7 +7,6 @@
     "serve": "vite preview"
   },
   "dependencies": {
-    "@fontsource/instrument-serif": "5",
     "@headlessui/react": "^2.2.10",
     "@tippyjs/react": "^4.2.6",
     "benz-amr-recorder": "^1.1.5",

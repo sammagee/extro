@@ -1,6 +1,3 @@
-@import '@fontsource/instrument-serif/latin-400.css';
-@import '@fontsource/instrument-serif/latin-400-italic.css';
-
 body {
   box-sizing: border-box;
   min-height: 100vh;
@@ -9,12 +6,9 @@ body {
   padding: clamp(24px, 4vh, 56px) 7vw;
   display: flex;
   flex-direction: column;
-  color: #fffdf5;
+  color: #fafafa;
+  background: #18181b;
   font: 500 16px/1.5 system-ui, sans-serif;
-  background:
-    linear-gradient(90deg, rgb(5 20 20 / 70%), transparent 85%),
-    linear-gradient(0deg, rgb(4 17 18 / 80%), transparent 36%, rgb(5 18 25 / 10%) 70%, rgb(5 18 25 / 48%)),
-    #152b28 url('../assets/lake.webp') center 60% / cover;
 }
 
 header, footer, .brand, footer span, a {
@@ -53,68 +47,104 @@ svg {
 
 main {
   margin: auto 0;
-  padding: 56px 0;
+  padding-top: clamp(36px, 7svh, 96px);
+  text-align: center;
 }
 
 h1 {
   margin: 0;
-  font: 400 clamp(60px, min(9.2vw, 15vh), 160px)/0.96 'Instrument Serif', Georgia, serif;
-  letter-spacing: -0.035em;
+  font-size: clamp(56px, min(8.5vw, 11svh), 112px);
+  line-height: 1.04;
+  font-weight: 750;
+  letter-spacing: -0.06em;
 }
 
-em {
-  color: #f9eccf;
+h1 span {
+  color: #34d399;
 }
 
 p {
-  margin: 32px 0;
-  max-width: 25em;
+  max-width: 27em;
+  margin: 24px auto;
   font-size: clamp(17px, 1.4vw, 21px);
   font-weight: 400;
-  text-wrap: pretty;
+  color: #bdbdc5;
+  text-wrap: balance;
 }
 
 .start {
   width: fit-content;
-  padding: 16px 26px;
-  gap: 24px;
-  background: #fffdf5;
-  color: #122522;
-  border-radius: 40px;
-  font-weight: 600;
+  margin: 30px auto 0;
+  padding: 17px 30px;
+  gap: 20px;
+  background: #10b981;
+  color: #06251d;
+  border-radius: 12px;
+  font-weight: 650;
 }
 
 .start:hover {
-  background: #f9eccf;
+  background: #34d399;
   text-decoration: none;
+}
+
+.memories {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: clamp(210px, 29svh, 360px);
+  margin: 0 -7vw;
+  padding: 0 15vw;
+  background: url('../assets/voicemail.png') center / 100% 72% no-repeat;
+}
+
+.memories div {
+  padding: 11px 18px;
+  border-radius: 24px;
+  box-shadow: 0 0 32px 12px #18181b;
+}
+
+.memories .incoming {
+  background: #323237;
+  border-bottom-left-radius: 5px;
+  transform: translateY(-70%);
+}
+
+.memories .outgoing {
+  background: #34d399;
+  color: #06251d;
+  border-bottom-right-radius: 5px;
+  transform: translateY(70%);
 }
 
 footer {
   font-size: 14px;
-  color: #fffcf0e6;
+  color: #a1a1aa;
 }
 
-@media (max-width: 680px) {
-  body {
-    background-position: center, center, 65% center;
-  }
-
-  main {
-    margin: 7svh 0 auto;
-    padding: 24px 0 100px;
-  }
-
+@media (max-width: 760px) {
   h1 {
-    font-size: 16vw;
+    font-size: 8.5vw;
   }
 
-  p {
-    margin: 24px 0;
+  .memories {
+    padding: 0 7vw;
+    flex-direction: column;
+    justify-content: center;
+    background-size: 900px 55%;
+    font-size: 14px;
+  }
+
+  .incoming {
+    align-self: flex-start;
+  }
+
+  .outgoing {
+    align-self: flex-end;
   }
 
   footer {
-    flex-direction: column;
-    align-items: flex-start;
-    font-size: 13px;
+    flex-wrap: wrap;
+    font-size: 12px;
   }
 }
