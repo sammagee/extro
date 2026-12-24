@@ -50,7 +50,11 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
 
   function downloadMessages() {
     if (selectedConversation && repository)
-      downloadHtml(selectedConversation.displayName, repository)
+      downloadHtml(
+        selectedConversation.displayName,
+        repository,
+        visibilityMode === VisibilityMode.Hidden
+      )
   }
 
   const resetMessages = () => {

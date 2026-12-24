@@ -1,7 +1,11 @@
 import Contact from '../models/Contact'
 import MessageRepository from '../repositories/MessageRepository'
 
-export function downloadHtml(name: string, repository: MessageRepository) {
+export function downloadHtml(
+  name: string,
+  repository: MessageRepository,
+  hidden: boolean
+) {
   const row = document.createElement('article')
   const label = document.createElement('small')
   const body = document.createElement('p')
@@ -35,13 +39,16 @@ export function downloadHtml(name: string, repository: MessageRepository) {
       p { margin:.25rem 0; padding:.5rem 1rem; background:#eee; border-radius:1rem; white-space:pre-wrap }
       .outgoing { margin-left:auto }
       .outgoing p { color:white; background:#185fc4 }
+      ${hidden ? 'article { filter: blur(8px) }' : ''}
     </style>`,
       ...pages.reverse(),
     ],
     { type: 'text/html;charset=utf-8' }
   )
   const link = document.createElement('a')
-  link.download = 'Conversation_' + name + '.html'
+  link.download = hidden
+    ? 'Conversation.html'
+    : 'Conversation_' + name + '.html'
   link.href = URL.createObjectURL(html)
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 30000)
