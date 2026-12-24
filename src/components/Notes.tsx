@@ -1,3 +1,10 @@
+import {
+  ChevronLeft,
+  Circle,
+  CircleCheck,
+  Download,
+  Paperclip,
+} from 'lucide-react'
 import { snapshot } from '../db/snapshot'
 import { useEffect, useRef, useState } from 'react'
 import type { Database } from 'sql.js'
@@ -79,7 +86,7 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
       save(
         new Blob(
           [
-            '<!doctype html><meta charset="utf-8"><style>body{font:18px/1.6 system-ui;max-width:42rem;margin:3rem auto;white-space:pre-wrap;overflow-wrap:anywhere}</style><body>',
+            '<!doctype html><meta charset="utf-8"><style>svg{vertical-align:middle;margin-right:6px}body{font:18px/1.6 system-ui;max-width:42rem;margin:3rem auto;white-space:pre-wrap;overflow-wrap:anywhere}</style><body>',
             copy.innerHTML,
           ],
           { type: 'text/html' }
@@ -156,7 +163,7 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
         className="text-yellow-300 py-3"
         onClick={() => setNote(undefined)}
       >
-        ‹ Notes
+        <ChevronLeft size={18} className="inline" /> Notes
       </button>
       {warning}
       {error && <p role="alert">{error}</p>}
@@ -171,7 +178,19 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
                   fontStyle: run.italic ? 'italic' : undefined,
                 }}
               >
-                {run.checked !== undefined && (run.checked ? '☑ ' : '☐ ')}
+                {run.checked !== undefined && (
+                  <span
+                    role="img"
+                    aria-label={run.checked ? 'Checked' : 'Unchecked'}
+                    className="inline-block align-middle mr-2 text-yellow-300"
+                  >
+                    {run.checked ? (
+                      <CircleCheck size={18} />
+                    ) : (
+                      <Circle size={18} />
+                    )}
+                  </span>
+                )}
                 {run.text}
                 {run.asset && (
                   <button
@@ -183,6 +202,7 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
                         .catch(() => setError('Attachment missing'))
                     }
                   >
+                    <Paperclip size={16} className="inline mr-1" />
                     {run.asset.name}
                   </button>
                 )}
@@ -193,18 +213,31 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
           <div className="flex flex-wrap gap-4 text-yellow-300 py-4">
             <button
               onClick={() => {
-                const text = body
-                  .current!.textContent!.replaceAll('☑ ', '- [x] ')
-                  .replaceAll('☐ ', '- [ ] ')
+                const text =
+                  content.runs
+                    .map((run) => {
+                      const mark =
+                        run.checked === undefined
+                          ? ''
+                          : run.checked
+                            ? '- [x] '
+                            : '- [ ] '
+                      return mark + run.text + (run.asset?.name ?? '')
+                    })
+                    .join('') + content.remainder
                 save(
                   new Blob([text], { type: 'text/markdown' }),
                   note.title + '.md'
                 )
               }}
             >
+              <Download size={16} className="inline mr-1" />
               Save Markdown
             </button>
-            <button onClick={exportHtml}>Save HTML with files</button>
+            <button onClick={exportHtml}>
+              <Download size={16} className="inline mr-1" />
+              Save HTML with files
+            </button>
           </div>
         </>
       )}

@@ -1,3 +1,4 @@
+import { MessageCircleMore, ArrowLeft, ArrowDown } from 'lucide-react'
 import MessageRepository from '../repositories/MessageRepository'
 import { useMemo } from 'react'
 import useBackupList from '../hooks/useBackupList'
@@ -81,19 +82,7 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
         {loading ? (
           <LoadingIndicator color="text-brand-100" />
         ) : (
-          <svg
-            className="flex-shrink-0 w-5 h-5 opacity-75"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-            />
-          </svg>
+          <MessageCircleMore className="flex-shrink-0 w-5 h-5 opacity-75" />
         )}
       </Button>
 
@@ -118,14 +107,7 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
             </Button>
           </>
         }
-        icon={
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-          />
-        }
+        icon={<MessageCircleMore />}
         isOpen={isOpen}
         setIsOpen={setIsOpen}
         title="Conversations"
@@ -138,19 +120,7 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
                 aria-label="Back to conversations"
                 onClick={resetMessages}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  className="w-4 h-4 text-gray-500"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M10 19l-7-7m0 0l7-7m-7 7h18"
-                  />
-                </svg>
+                <ArrowLeft className="w-4 h-4 text-gray-500" />
               </button>
 
               <span className="line-clamp-1">
@@ -242,22 +212,11 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
                       : 'hover:bg-gray-700'
                   )}
                   disabled={loadingPage}
+                  aria-label="Load more"
                   onClick={load}
                 >
                   {!loadingPage ? (
-                    <svg
-                      className="w-4 h-4 text-gray-500"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M19 14l-7 7m0 0l-7-7m7 7V3"
-                      />
-                    </svg>
+                    <ArrowDown className="w-4 h-4 text-gray-500" />
                   ) : (
                     <LoadingIndicator size="w-4 h-4" />
                   )}

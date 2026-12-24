@@ -1,3 +1,4 @@
+import { List } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
 import { SqlJsStatic } from 'sql.js'
 import BackupContext from '../contexts/BackupContext'
@@ -28,7 +29,7 @@ const Root = () => {
   const [sql, setSql] = useState<SqlJsStatic | null>(null)
   const [backupFolder, setBackupFolder] =
     useState<FileSystemDirectoryHandle | null>(null)
-  const [library,setLibrary] = useState<Library>()
+  const [library, setLibrary] = useState<Library>()
   const [contacts, setContacts] = useState<ContactEntries | null>(null)
   const [loadingContacts, setLoadingContacts] = useState<boolean>(false)
   const [step, setStep] = useState<Step>(Step.Backup)
@@ -81,7 +82,9 @@ const Root = () => {
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) {
         setStep(Step.Open)
-        window.alert('Could not read the backup index. Choose an unencrypted iPhone backup folder.')
+        window.alert(
+          'Could not read the backup index. Choose an unencrypted iPhone backup folder.'
+        )
       }
       return
     } finally {
@@ -159,13 +162,7 @@ const Root = () => {
                 <Info>
                   You will be able to find the most recent backup by changing
                   your Finder display mode to&nbsp;&nbsp;
-                  <svg
-                    viewBox="0 0 100 72"
-                    fill="currentColor"
-                    className="relative inline-block w-3 h-3 -mt-0.5 text-gray-400"
-                  >
-                    <path d="M6.803 12.406c3.418 0 6.153-2.734 6.153-6.103A6.127 6.127 0 006.803.15 6.127 6.127 0 00.651 6.303c0 3.369 2.734 6.103 6.152 6.103zm21.582-2.197h66.7c2.197 0 3.955-1.709 3.955-3.906 0-2.246-1.758-3.955-3.955-3.955h-66.7c-2.246 0-3.955 1.709-3.955 3.955 0 2.197 1.71 3.906 3.955 3.906zM6.803 41.947a6.127 6.127 0 006.153-6.152 6.127 6.127 0 00-6.153-6.152 6.127 6.127 0 00-6.152 6.152 6.127 6.127 0 006.152 6.152zm21.582-2.197h66.7a3.939 3.939 0 003.955-3.955c0-2.197-1.758-3.906-3.955-3.906h-66.7c-2.246 0-3.955 1.709-3.955 3.906s1.71 3.955 3.955 3.955zM6.803 71.488c3.418 0 6.153-2.783 6.153-6.152a6.127 6.127 0 00-6.153-6.152 6.127 6.127 0 00-6.152 6.152c0 3.37 2.734 6.152 6.152 6.152zm21.582-2.246h66.7c2.197 0 3.955-1.709 3.955-3.906 0-2.246-1.758-3.955-3.955-3.955h-66.7c-2.246 0-3.955 1.709-3.955 3.955 0 2.197 1.71 3.906 3.955 3.906z" />
-                  </svg>
+                  <List className="relative inline-block w-3 h-3 -mt-0.5 text-gray-400" />
                   . It will be the most recently modified folder.
                 </Info>
 
@@ -233,11 +230,21 @@ const Root = () => {
                     <div className="grid sm:grid-cols-2 gap-x-3">
                       {library.messages && <Conversations />}
                       {library.voicemail && <Voicemails ref={voicemailsBtn} />}
-                      <LibraryBrowser library={library} folder={backupFolder} sql={sql} />
+                      <LibraryBrowser
+                        library={library}
+                        folder={backupFolder}
+                        sql={sql}
+                      />
                     </div>
                     <p className="text-sm text-gray-400">
-                      {!library.messages && !library.voicemail && !library.photos.length && !library.files.length && !library.notes && 'No supported items found. '}
-                      Only items listed in this backup appear here. iCloud-synced content may be missing.
+                      {!library.messages &&
+                        !library.voicemail &&
+                        !library.photos.length &&
+                        !library.files.length &&
+                        !library.notes &&
+                        'No supported items found. '}
+                      Only items listed in this backup appear here.
+                      iCloud-synced content may be missing.
                     </p>
                   </div>
                 )}

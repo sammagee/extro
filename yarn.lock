@@ -742,6 +742,11 @@ lodash@^4.18.1:
   resolved "https://registry.npmjs.org/lodash/-/lodash-4.18.1.tgz#ff2b66c1f6326d59513de2407bf881439812771c"
   integrity sha512-dMInicTPVE8d1e5otfwmmjlxkZoUpiVLwyeTdUsi/Caj/gfzzblBcCE5sRHV/AsjuCmxWrte2TNGSYuCeCq+0Q==
 
+lucide-react@^1.96.0:
+  version "1.96.0"
+  resolved "https://registry.npmjs.org/lucide-react/-/lucide-react-1.96.0.tgz#8cd01588090c192d6e20dd360fd2e6c5805b16f6"
+  integrity sha512-ctA7nWIg+xWPGZZDZbvoQuwelmaE0jFLu4NDujKRCLvIH49gV7K/IC0ed+B45YeKo3Gxkd7cEnbups/9k07hhw==
+
 magic-string@^1.1.0:
   version "1.5.3"
   resolved "https://registry.npmjs.org/magic-string/-/magic-string-1.5.3.tgz#c3e48734b27c6353faad33c2be741187723585bb"

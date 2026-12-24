@@ -1,3 +1,4 @@
+import { Images, Folder, StickyNote } from 'lucide-react'
 import { useContext, useState } from 'react'
 import type { SqlJsStatic } from 'sql.js'
 import PreferencesContext, {
@@ -17,36 +18,46 @@ export type BrowserProps = {
 
 export default function LibraryBrowser(props: BrowserProps) {
   const { photos, files, notes } = props.library
-  const [category, setCategory] = useState('')
+  const choices = [
+    { name: 'Photos', icon: Images, count: photos.length },
+    { name: 'Files', icon: Folder, count: files.length },
+    { name: 'Notes', icon: StickyNote, count: notes ? undefined : 0 },
+  ]
+  const [category, setCategory] = useState<(typeof choices)[number]>()
   const { visibilityMode } = useContext(PreferencesContext)
   const hidden = visibilityMode === VisibilityMode.Hidden
-  const choices = {
-    Photos: photos.length,
-    Files: files.length,
-    Notes: notes ? 1 : 0,
-  }
   return (
     <>
-      {Object.entries(choices)
-        .filter(([, count]) => count)
-        .map(([name, count]) => (
-          <Button
-            key={name}
-            className="w-full mt-6 gap-3"
-            onClick={() => setCategory(name)}
-          >
-            {name}{' '}
-            {name !== 'Notes' && (
-              <span className="text-sm">{count.toLocaleString()}</span>
-            )}
-          </Button>
-        ))}
+      {choices
+        .filter((choice) => choice.count !== 0)
+        .map((choice) => {
+          const Icon = choice.icon
+          return (
+            <Button
+              key={choice.name}
+              className="w-full mt-6"
+              onClick={() => setCategory(choice)}
+            >
+              <span className="w-5 shrink-0" />
+              <span className="flex-1 mx-4 text-center">
+                {choice.name}
+                {choice.count !== undefined && (
+                  <span className="text-sm ml-2">
+                    {choice.count.toLocaleString()}
+                  </span>
+                )}
+              </span>
+              <Icon className="shrink-0 w-5 h-5 opacity-75" />
+            </Button>
+          )
+        })}
       <Modal
         isOpen={!!category}
-        setIsOpen={() => setCategory('')}
-        title={category}
+        setIsOpen={() => setCategory(undefined)}
+        title={category?.name ?? ''}
+        icon={category && <category.icon />}
         actions={
-          <Button variant="secondary" onClick={() => setCategory('')}>
+          <Button variant="secondary" onClick={() => setCategory(undefined)}>
             Done
           </Button>
         }
@@ -54,14 +65,14 @@ export default function LibraryBrowser(props: BrowserProps) {
         <div className="max-h-[60dvh] overflow-auto text-gray-100 text-base break-words [overflow-wrap:anywhere]">
           {hidden ? (
             <p>Switch visibility to Visible to preview and save these items.</p>
-          ) : category === 'Notes' ? (
+          ) : category?.name === 'Notes' ? (
             <Notes {...props} />
           ) : (
             category && (
               <MediaBrowser
                 folder={props.folder}
-                entries={category === 'Photos' ? photos : files}
-                photos={category === 'Photos'}
+                entries={category.name === 'Photos' ? photos : files}
+                photos={category.name === 'Photos'}
               />
             )
           )}

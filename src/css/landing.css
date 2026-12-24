@@ -45,6 +45,9 @@ a:hover {
 }
 
 svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.7;
@@ -99,7 +102,7 @@ section {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 16px;
-  margin: clamp(36px, 6vh, 64px) 0;
+  margin: clamp(76px, 10vh, 128px) 0 56px;
 }
 
 details {
@@ -158,8 +161,9 @@ summary:focus-visible {
   outline-offset: -4px;
   border-radius: inherit;
 }
-summary svg {
+summary > svg {
   width: 23px;
+  height: 28px;
   color: var(--accent);
 }
 .toggle {
@@ -172,22 +176,9 @@ summary svg {
   place-items: center;
   transition: 0.3s;
 }
-.toggle::before,
-.toggle::after {
-  content: '';
-  grid-area: 1 / 1;
-  width: 11px;
-  height: 1.5px;
-  background: currentColor;
-}
-.toggle::after {
-  transform: rotate(90deg);
-}
-
 .scene,
 details p {
   position: absolute;
-  inset: 64px 0 0;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -196,19 +187,15 @@ details p {
   letter-spacing: normal;
 }
 .scene {
-  height: 148px;
-  transition: 0.25s;
-}
-.messages .scene,
-.photos .scene {
-  height: 184px;
+  inset: 60px 0 18px;
+  transition: transform 0.3s;
 }
 details {
-  height: 222px;
+  height: 240px;
 }
 .messages,
 .photos {
-  height: 258px;
+  height: 282px;
 }
 summary {
   box-sizing: border-box;
@@ -216,24 +203,25 @@ summary {
   align-items: flex-start;
 }
 details p {
+  inset: auto 6px 13px;
   margin: 0;
-  padding: 0 24px 16px;
-  color: #e4e4e7;
+  gap: 7px;
+  color: var(--accent);
+  font-size: 13px;
   animation: reveal 0.3s ease-out;
   pointer-events: none;
 }
 @keyframes reveal {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(6px);
   }
 }
 details[open] .scene {
-  opacity: 0;
-  transform: scale(0.9);
+  transform: translateY(-15px) scale(0.94);
 }
 details[open] .toggle {
-  transform: rotate(45deg);
+  transform: rotate(180deg);
   color: var(--accent);
 }
 details:is(:hover, :focus-within, [open]) {
@@ -270,78 +258,73 @@ details:is(:hover, :focus-within, [open]) {
   transform: translateX(-9px);
 }
 
+.photos .scene {
+  display: grid;
+  inset: 66px 24px 26px;
+  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 5px;
+  border-radius: 15px;
+  overflow: hidden;
+}
+.photos .scene span {
+  overflow: hidden;
+  border-radius: 5px;
+}
+.photos .scene span:first-child {
+  grid-row: span 2;
+}
 .photos img {
-  position: absolute;
-  width: min(38%, 172px);
-  height: 136px;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  border: 4px solid #fafafa;
-  border-radius: 12px;
-  box-shadow: 0 10px 30px #0006;
-  transition: transform 0.45s cubic-bezier(0.2, 0.85, 0.32, 1.25);
+  transition: transform 0.55s ease;
 }
-.photos img:first-child {
-  transform: translate(-58%, 7%) rotate(-12deg);
+.photos:is(:hover, :focus-within) img {
+  transform: scale(1.08);
 }
-.photos img:nth-child(2) {
-  transform: translate(58%, 7%) rotate(12deg);
+.photos .scene span:hover img {
+  transform: scale(1.18);
 }
-.photos:is(:hover, :focus-within) img:first-child {
-  transform: translate(-70%, 6%) rotate(-18deg);
+.files .scene {
+  flex-direction: column;
 }
-.photos:is(:hover, :focus-within) img:nth-child(2) {
-  transform: translate(70%, 6%) rotate(18deg);
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 82%;
+  font-size: 14px;
+  height: 42px;
+  transition: transform 0.3s;
 }
-.photos:is(:hover, :focus-within) img:last-child {
-  transform: translateY(-8px);
+.file-row + .file-row {
+  border-top: 1px solid #ffffff14;
 }
-
-.folder {
-  position: relative;
-  width: 126px;
-  height: 85px;
-  background: #0284c7;
-  border-radius: 10px;
-  transform: rotate(-7deg);
-  box-shadow: 0 14px 25px #0004;
+.file-row > svg:first-child {
+  color: var(--accent);
+  width: 21px;
+  height: 21px;
 }
-.folder::before,
-.folder::after,
-.folder i {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 8px;
-  transition: 0.4s;
+.file-row:first-child > svg:first-child {
+  fill: #38bdf866;
 }
-.folder::before {
-  width: 48%;
-  top: -9px;
-  background: inherit;
+.file-row:nth-child(2) > svg {
+  color: #fda4af;
 }
-.folder i {
-  inset: 6px 8px;
-  background: #fff;
-  transform: rotate(-6deg);
+.file-row:last-child > svg {
+  color: #c4b5fd;
 }
-.folder i + i {
-  background: #ddd6fe;
-  transform: rotate(7deg);
+.file-row > :last-child {
+  margin-left: auto;
+  color: #bdbdc5;
 }
-.folder::after {
-  top: 14px;
-  background: linear-gradient(#93ddff, #38a6f5);
-  border-top: 1px solid #fff9;
-  transform-origin: bottom;
+.files:is(:hover, :focus-within) .file-row:first-child {
+  transform: translateX(6px);
 }
-.files:is(:hover, :focus-within) .folder::after {
-  transform: perspective(220px) rotateX(-27deg);
-}
-.files:is(:hover, :focus-within) i:first-child {
-  transform: translateY(-16px) rotate(-10deg);
-}
-.files:is(:hover, :focus-within) i + i {
-  transform: translateY(-10px) rotate(14deg);
+.file-row:hover {
+  transform: translateX(6px);
 }
 
 .paper {
@@ -365,19 +348,12 @@ details:is(:hover, :focus-within, [open]) {
   align-items: center;
   gap: 7px;
 }
-.paper span::before {
-  content: '';
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 1px solid #aaa;
-  transition: 0.3s;
+.paper svg {
+  color: #997000;
+  transition: fill 0.3s;
 }
-.paper span:first-of-type::before,
-.notes:is(:hover, :focus-within) .paper span::before {
-  background: #eab308;
-  border-color: #eab308;
-  box-shadow: inset 0 0 0 2px white;
+.notes:is(:hover, :focus-within) .paper span:last-child svg {
+  fill: #facc15;
 }
 .notes:is(:hover, :focus-within) .paper {
   transform: rotate(0) translateY(-4px);
@@ -447,11 +423,8 @@ footer {
     display: flex;
     flex-direction: column;
   }
-  details p {
-    font-size: 15px;
-  }
-  .photos img {
-    height: 116px;
+  .photos .scene {
+    inset: 76px 18px 36px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

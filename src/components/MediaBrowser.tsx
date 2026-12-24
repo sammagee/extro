@@ -1,3 +1,15 @@
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  FileArchive,
+  FileText,
+  FileImage,
+  FileAudio,
+  FileVideo,
+  Folder,
+  Play,
+} from 'lucide-react'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { archive, original, save, type Entry } from '../repositories/Library'
 
@@ -18,6 +30,26 @@ const mime: Record<string, string> = {
   txt: 'text/plain',
   md: 'text/plain',
   csv: 'text/plain',
+}
+
+function fileIcon(name: string) {
+  const extension = name.split('.').pop()!.toLowerCase()
+  const kind = mime[extension]?.split('/')[0]
+  if (kind === 'image' || ['heic', 'heif'].includes(extension))
+    return <FileImage className="text-violet-300" />
+  if (kind === 'audio') return <FileAudio className="text-amber-300" />
+  if (kind === 'video') return <FileVideo className="text-rose-300" />
+  if (extension === 'zip') return <FileArchive className="text-yellow-300" />
+  return <FileText className="text-sky-300" />
+}
+
+const month = new Intl.DateTimeFormat(undefined, {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+function monthLabel(item: Entry) {
+  return item.date ? month.format(new Date(item.date)) : 'Undated'
 }
 
 // Decode one full-resolution image at a time and retain only small grid previews.
@@ -139,9 +171,13 @@ function Preview({
       )}
       {!thumbnail && file && (
         <div className="flex flex-wrap gap-4 py-3 text-emerald-400">
-          <button onClick={() => save(file, item.name)}>Save original</button>
+          <button onClick={() => save(file, item.name)}>
+            <Download className="inline mr-2" size={17} />
+            Save original
+          </button>
           {heic && url && (
             <a href={url} download={item.name.replace(/\.hei[cf]$/i, '.jpg')}>
+              <Download className="inline mr-2" size={17} />
               Save JPEG
             </a>
           )}
@@ -222,7 +258,7 @@ export default function MediaBrowser({
                 setError('')
               }}
             >
-              ‹ Back
+              <ChevronLeft className="inline" size={18} /> Back
             </button>
             <button
               className="disabled:opacity-40"
@@ -246,7 +282,12 @@ export default function MediaBrowser({
               if (Math.abs(dx) > 60) move(dx < 0 ? 1 : -1)
             }}
           >
-            <h3 className="py-2">{selected.name}</h3>
+            <h3 className="py-2 font-semibold">
+              {selected.name}{' '}
+              <span className="text-sm font-normal text-gray-400">
+                {selected.date}
+              </span>
+            </h3>
             <Preview key={selected.id} folder={folder} item={selected} />
             {companion && (
               <button
@@ -259,6 +300,7 @@ export default function MediaBrowser({
                   )
                 }
               >
+                <FileArchive className="inline mr-2" size={17} />
                 Save photo and video together
               </button>
             )}
@@ -281,61 +323,79 @@ export default function MediaBrowser({
                     )
                   }
                 >
-                  ‹ Back
+                  <ChevronLeft className="inline" size={18} /> Back
                 </button>
               )}
-              <div className="text-sm text-gray-400">
+              <div className="text-sm text-gray-400 mb-3">
                 {prefix || 'App documents'}
               </div>
               <button
-                className="py-3 text-emerald-400"
+                className="inline-flex gap-2 items-center px-3 py-2 bg-emerald-400/10 rounded-xl mb-3 text-sm font-medium text-emerald-300"
                 disabled={busy}
                 onClick={() =>
                   download(items, prefix.split('/').at(-2) || 'Documents')
                 }
               >
+                <FileArchive size={17} />
                 {busy ? 'Saving…' : 'Save folder as ZIP'}
               </button>
               {Array.from(folders).map((name) => (
                 <button
-                  className="flex items-center gap-3 w-full py-3 border-b border-gray-700 text-left"
+                  className="flex items-center gap-3 w-full p-3 bg-gray-800 rounded-xl mb-1 hover:bg-gray-700 text-left"
                   key={name}
                   onClick={() => navigate(prefix + name + '/')}
                 >
-                  <svg
-                    className="w-6 shrink-0 fill-sky-400"
-                    viewBox="0 0 24 20"
-                  >
-                    <path d="M0 3Q0 1 2 1H9L12 4H22Q24 4 24 6V17Q24 19 22 19H2Q0 19 0 17Z" />
-                  </svg>
-                  {name}
+                  <Folder className="shrink-0 text-sky-300 fill-sky-400/40" />
+                  <span className="flex-1">{name}</span>
+                  <ChevronRight size={18} className="text-gray-400 shrink-0" />
                 </button>
               ))}
             </>
           )}
-          <div className={photos ? 'grid grid-cols-4 gap-1' : ''}>
+          <div
+            className={photos ? 'grid grid-cols-3 sm:grid-cols-4 gap-1.5' : ''}
+          >
             {children
               .slice(page * pageSize, (page + 1) * pageSize)
               .map((item, i, list) => (
                 <Fragment key={item.id}>
-                  {photos && (!i || list[i - 1].date !== item.date) && (
-                    <h3 className="col-span-full font-semibold py-2">
-                      {item.date || 'Undated'}
-                    </h3>
-                  )}
+                  {photos &&
+                    (!i ||
+                      list[i - 1].date?.slice(0, 7) !==
+                        item.date?.slice(0, 7)) && (
+                      <h3 className="col-span-full font-semibold py-2">
+                        {monthLabel(item)}
+                      </h3>
+                    )}
                   <button
                     aria-label={item.name}
+                    title={[item.name, item.date].filter(Boolean).join(' · ')}
                     className={
                       photos
-                        ? 'aspect-square overflow-hidden rounded bg-gray-800'
-                        : 'w-full text-left py-3 border-b border-gray-700'
+                        ? 'aspect-square overflow-hidden rounded-xl bg-gray-800 hover:brightness-110 transition'
+                        : 'flex items-center gap-3 w-full p-3 bg-gray-800 rounded-xl mb-1 hover:bg-gray-700 text-left'
                     }
                     onClick={() => select(item)}
                   >
                     {photos ? (
-                      <Preview thumbnail item={item} folder={folder} />
+                      <>
+                        <Preview thumbnail item={item} folder={folder} />
+                        {/\.(mov|mp4|m4v)$/i.test(item.name) && (
+                          <Play
+                            size={22}
+                            className="absolute bottom-2 left-2 p-1 bg-black/50 rounded-full fill-white text-white pointer-events-none"
+                          />
+                        )}
+                      </>
                     ) : (
-                      item.name
+                      <>
+                        {fileIcon(item.name)}
+                        <span className="flex-1">{item.name}</span>
+                        <ChevronRight
+                          size={18}
+                          className="text-gray-400 shrink-0"
+                        />
+                      </>
                     )}
                   </button>
                 </Fragment>

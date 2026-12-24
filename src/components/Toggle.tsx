@@ -41,25 +41,9 @@ const Toggle = ({
           on ? 'translate-x-5' : 'translate-x-0'
         )}
       >
-        {on && onIcon && (
-          <svg
-            className="w-3 h-3 text-brand-500"
-            viewBox="0 0 20 20"
-            fill="currentColor"
-          >
-            {onIcon}
-          </svg>
-        )}
-
-        {!on && offIcon && (
-          <svg
-            className="w-3 h-3 text-gray-500"
-            viewBox="0 0 20 20"
-            fill="currentColor"
-          >
-            {offIcon}
-          </svg>
-        )}
+        <span className={on ? 'text-brand-500' : 'text-gray-500'}>
+          {on ? onIcon : offIcon}
+        </span>
       </span>
     </Switch>
   )
