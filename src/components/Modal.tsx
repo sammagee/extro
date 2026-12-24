@@ -1,4 +1,4 @@
-import { Dialog, Transition } from '@headlessui/react'
+import { Dialog, DialogBackdrop, DialogPanel, Transition } from '@headlessui/react'
 import React, { Fragment, ReactNode } from 'react'
 
 interface ModalProps {
@@ -33,7 +33,7 @@ const Modal = ({
           leaveFrom="opacity-100"
           leaveTo="opacity-0"
         >
-          <Dialog.Overlay className="fixed inset-0 transition-all bg-black backdrop-filter backdrop-blur-sm bg-opacity-90 focus:outline-none" />
+          <DialogBackdrop className="fixed inset-0 transition-all bg-black/90 backdrop-blur-sm focus:outline-none" />
         </Transition.Child>
 
         <Transition.Child
@@ -45,7 +45,7 @@ const Modal = ({
           leaveFrom="translate-y-0 opacity-100 sm:scale-100"
           leaveTo="translate-y-4 opacity-0 sm:translate-y-0 sm:scale-95"
         >
-          <div className="w-full text-left align-bottom transition-all transform bg-gray-900 rounded-lg shadow-xl sm:my-8 sm:align-center sm:max-w-lg">
+          <DialogPanel className="w-full text-left align-bottom transition-all transform bg-gray-900 rounded-lg shadow-xl sm:my-8 sm:align-center sm:max-w-lg">
             <div className="p-4 sm:p-6">
               <div className="flex items-start sm:space-x-6">
                 {icon && (
@@ -66,7 +66,7 @@ const Modal = ({
                   </div>
                 )}
 
-                <div className="flex-1">
+                <div className="min-w-0 flex-1">
                   <header className="flex items-center">
                     <Dialog.Title className="flex items-center text-lg font-semibold leading-6 text-gray-200 sm:h-10">
                       {title}
@@ -83,7 +83,7 @@ const Modal = ({
                 {actions}
               </div>
             )}
-          </div>
+          </DialogPanel>
         </Transition.Child>
       </Dialog>
     </Transition>

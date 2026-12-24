@@ -24,7 +24,7 @@ class ContactRepository implements Repository<ContactEntries> {
         c1Last as lastName
       FROM ABPersonFullTextSearch_content
     `
-    const results = this.db.exec(query)?.[0]?.values
+    const results = this.db.exec(query)[0]?.values ?? []
 
     results.forEach((result) => {
       if (result[0]) {

@@ -1,4 +1,5 @@
 import initSqlJs, { SqlJsStatic } from 'sql.js'
+import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url'
 
 class SQL {
   private static instance: SqlJsStatic
@@ -7,7 +8,7 @@ class SQL {
 
   public static async getInstance(): Promise<SqlJsStatic> {
     if (!SQL.instance) {
-      SQL.instance = await initSqlJs({ locateFile: (file) => `/${file}` })
+      SQL.instance = await initSqlJs({ locateFile: () => wasmUrl })
     }
 
     return SQL.instance

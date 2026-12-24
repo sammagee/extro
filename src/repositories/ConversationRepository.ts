@@ -53,7 +53,7 @@ class ConversationRepository implements Repository<Conversation[]> {
 
     this.conversations = await Promise.all(
       conversationsTemp.map(async (conversation) => {
-        const handles = (conversation[1] as string).split(',')
+        const handles = String(conversation[1] || conversation[0]).split(',')
         const contacts = handles.map((handle) => {
           const index = parsePhoneNumberFromString(handle)?.number.toString()
 

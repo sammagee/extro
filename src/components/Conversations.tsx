@@ -1,19 +1,13 @@
+import MessageRepository from '../repositories/MessageRepository'
+import { useMemo } from 'react'
+import useBackupList from '../hooks/useBackupList'
 import clsx from 'clsx'
 import uniqueId from 'lodash/uniqueId'
-import React, {
-  forwardRef,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from 'react'
-import BackupContext, { IBackupContext } from '../contexts/BackupContext'
-import ContactsContext from '../contexts/ContactsContext'
+import React, { forwardRef, useContext, useEffect, useState } from 'react'
 import PreferencesContext, {
   IPreferencesContext,
   VisibilityMode,
 } from '../contexts/PreferencesContext'
-import DatabaseFactory from '../db/DatabaseFactory'
 import Contact from '../models/Contact'
 import Conversation from '../models/Conversation'
 import ConversationRepository from '../repositories/ConversationRepository'
@@ -27,49 +21,36 @@ import Tooltip from './Tooltip'
 
 const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
   const { visibilityMode } = useContext<IPreferencesContext>(PreferencesContext)
-  const { sql, backupFolder } = useContext<IBackupContext>(BackupContext)
-  const contacts = useContext(ContactsContext)
-  const [isOpen, setIsOpen] = useState<boolean>(false)
-  const [loading, setLoading] = useState<boolean>(false)
-  const [conversations, setConversations] = useState<Conversation[]>([])
   const [selectedConversation, setSelectedConversation] = useState<
     Conversation | undefined
   >()
-  const [loadingPage, setLoadingPage] = useState<boolean>(false)
-  const [page, setPage] = useState<number>(0)
-  const [end, setEnd] = useState<boolean>(false)
-  const container = useRef<HTMLDivElement>(null)
-  const loader = useRef<HTMLButtonElement>(null)
+  const {
+    isOpen,
+    setIsOpen,
+    open,
+    load,
+    items: conversations,
+    end,
+    loadingPage,
+    loading,
+    error,
+    container,
+    loader,
+    database,
+    contacts,
+  } = useBackupList('SMS', ConversationRepository, !selectedConversation)
+  const repository = useMemo(() => {
+    if (selectedConversation && database.current && contacts)
+      return new MessageRepository(
+        database.current,
+        contacts,
+        selectedConversation.id
+      )
+  }, [selectedConversation, contacts, database])
 
-  const load = async () => {
-    if (!sql || !backupFolder || !contacts) return
-    setLoadingPage(true)
-    const db = await DatabaseFactory.create(sql, backupFolder, 'SMS')
-    const newConversations = await new ConversationRepository(
-      db,
-      contacts
-    ).getAll(page)
-    if (!newConversations.length) {
-      setEnd(true)
-      return
-    }
-    setConversations((currentConversations) => [
-      ...currentConversations,
-      ...newConversations,
-    ])
-    setLoadingPage(false)
-  }
-
-  const open = async () => {
-    setLoading(true)
-    await load()
-    setIsOpen(true)
-    setLoading(false)
-  }
-
-  const downloadMessages = async () => {
-    if (!selectedConversation) return
-    downloadHtml(`Conversation_${selectedConversation.displayName}`, 'messages')
+  function downloadMessages() {
+    if (selectedConversation && repository)
+      downloadHtml(selectedConversation.displayName, repository)
   }
 
   const resetMessages = () => {
@@ -79,34 +60,6 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
   const selectConversation = async (conversation: Conversation) => {
     setSelectedConversation(conversation)
   }
-
-  // Load conversations when page changes
-  useEffect(() => {
-    const loadMore = async () => {
-      if (!isOpen || !container.current) return
-      const currentScrollTop = container.current.scrollTop
-      await load()
-      container.current.scrollTop = currentScrollTop
-    }
-
-    if (page > 0) loadMore()
-  }, [page])
-
-  // Load next page of conversations when user scrolls to loader
-  useEffect(() => {
-    if (loading || !container.current || !loader.current) return
-
-    const handleObserver = (entries: IntersectionObserverEntry[]) =>
-      entries[0].isIntersecting && setPage((prevPage) => prevPage + 1)
-
-    const observer = new IntersectionObserver(handleObserver, {
-      root: container.current,
-      rootMargin: '128px',
-      threshold: 0.25,
-    })
-
-    observer.observe(loader.current)
-  }, [loading])
 
   return (
     <>
@@ -140,6 +93,7 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
         )}
       </Button>
 
+      {error && <p role="alert">{error}</p>}
       <Modal
         actions={
           <>
@@ -177,6 +131,7 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
             <div className="flex items-center space-x-2">
               <button
                 className="focus:outline-none focus:ring-2 focus:ring-brand-500"
+                aria-label="Back to conversations"
                 onClick={resetMessages}
               >
                 <svg
@@ -283,7 +238,7 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
                       : 'hover:bg-gray-700'
                   )}
                   disabled={loadingPage}
-                  onClick={() => setPage((page) => page + 1)}
+                  onClick={load}
                 >
                   {!loadingPage ? (
                     <svg
@@ -312,9 +267,9 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
           </div>
         )}
 
-        {!!selectedConversation && (
+        {repository && (
           <div className="w-full">
-            <Messages conversation={selectedConversation} />
+            <Messages repository={repository} />
           </div>
         )}
       </Modal>

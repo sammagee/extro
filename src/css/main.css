@@ -1,8 +1,10 @@
-@import 'tippy';
+@import "tailwindcss";
+@import "./tippy.css";
+@config "../../tailwind.config.js";
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@layer base {
+  button:enabled { cursor: pointer; }
+}
 
 @layer components {
   * {
@@ -10,7 +12,7 @@
   }
 
   ::selection {
-    @apply bg-black bg-opacity-30;
+    @apply bg-black/30;
   }
 
   .shadow-scroll {

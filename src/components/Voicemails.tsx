@@ -1,24 +1,14 @@
+import useBackupList from '../hooks/useBackupList'
 import BenzAMRRecorder from 'benz-amr-recorder'
 import clsx from 'clsx'
 import dayjs from 'dayjs'
 import uniqueId from 'lodash/uniqueId'
-import React, {
-  forwardRef,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from 'react'
-import BackupContext, { IBackupContext } from '../contexts/BackupContext'
-import ContactsContext from '../contexts/ContactsContext'
+import React, { forwardRef, useContext, useEffect, useState } from 'react'
 import PreferencesContext, {
   IPreferencesContext,
   VisibilityMode,
 } from '../contexts/PreferencesContext'
-import DatabaseFactory from '../db/DatabaseFactory'
 import Contact from '../models/Contact'
-import Voicemail from '../models/Voicemail'
-import { ContactEntries } from '../repositories/ContactRepository'
 import VoicemailRepository from '../repositories/VoicemailRepository'
 import { filehash } from '../utils/file'
 import Avatar from './Avatar'
@@ -32,46 +22,24 @@ let amr: BenzAMRRecorder
 
 const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
   const { visibilityMode } = useContext<IPreferencesContext>(PreferencesContext)
-  const { sql, backupFolder } = useContext<IBackupContext>(BackupContext)
-  const contacts = useContext<ContactEntries | null>(ContactsContext)
-  const [isOpen, setIsOpen] = useState<boolean>(false)
-  const [loading, setLoading] = useState<boolean>(false)
-  const [voicemails, setVoicemails] = useState<Voicemail[]>([])
+  const {
+    isOpen,
+    setIsOpen,
+    open,
+    load,
+    items: voicemails,
+    end,
+    loadingPage,
+    loading,
+    error,
+    container,
+    loader,
+    backupFolder,
+  } = useBackupList('Voicemails', VoicemailRepository)
   const [currentVoicemail, setCurrentVoicemail] = useState<string | undefined>()
   const [currentVoicemailProgress, setCurrentVoicemailProgress] = useState<
     number | undefined
   >()
-  const [loadingPage, setLoadingPage] = useState<boolean>(false)
-  const [page, setPage] = useState<number>(0)
-  const [end, setEnd] = useState<boolean>(false)
-  const container = useRef<HTMLDivElement>(null)
-  const loader = useRef<HTMLButtonElement>(null)
-
-  const load = async () => {
-    if (!sql || !backupFolder || !contacts) return
-    setLoadingPage(true)
-    const db = await DatabaseFactory.create(sql, backupFolder, 'Voicemails')
-    const newVoicemails = await new VoicemailRepository(db, contacts).getAll(
-      page
-    )
-    if (!newVoicemails.length) {
-      setEnd(true)
-      return
-    }
-    setVoicemails((currentVoicemails) => [
-      ...currentVoicemails,
-      ...newVoicemails,
-    ])
-    setLoadingPage(false)
-  }
-
-  const open = async () => {
-    setLoading(true)
-    await load()
-    setIsOpen(true)
-    setLoading(false)
-  }
-
   const getFile = async (id: string) => {
     const location = filehash(`Library/Voicemail/${id}.amr`)
     const dirHandle = await backupFolder?.getDirectoryHandle(
@@ -108,14 +76,10 @@ const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
 
     if (amr) amr.stop()
 
-    amr = new BenzAMRRecorder()
-
     if (file) {
-      await amr.initWithBlob(file)
-
       const link = document.createElement('a')
 
-      link.href = window.URL.createObjectURL(amr.getBlob())
+      link.href = window.URL.createObjectURL(file)
       link.download = `${dayjs(datetime).format('YYYYMMDDHHmmss')}_${name
         .toLowerCase()
         .split(' ')
@@ -132,6 +96,7 @@ const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
       )
 
       document.body.removeChild(link)
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
     }
   }
 
@@ -144,36 +109,11 @@ const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
       )
     }, 1000)
 
-    return () => clearInterval(interval)
-  }, [])
-
-  // Load voicemails when page changes
-  useEffect(() => {
-    const loadMore = async () => {
-      if (!isOpen || !container.current) return
-      const currentScrollTop = container.current.scrollTop
-      await load()
-      container.current.scrollTop = currentScrollTop
+    return () => {
+      clearInterval(interval)
+      amr?.stop()
     }
-
-    if (page > 0) loadMore()
-  }, [page])
-
-  // Load next page of voicemails when user scrolls to loader
-  useEffect(() => {
-    if (loading || !container.current || !loader.current) return
-
-    const handleObserver = (entries: IntersectionObserverEntry[]) =>
-      entries[0].isIntersecting && setPage((prevPage) => prevPage + 1)
-
-    const observer = new IntersectionObserver(handleObserver, {
-      root: container.current,
-      rootMargin: '128px',
-      threshold: 0.25,
-    })
-
-    observer.observe(loader.current)
-  }, [loading])
+  }, [])
 
   return (
     <>
@@ -207,6 +147,7 @@ const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
         )}
       </Button>
 
+      {error && <p role="alert">{error}</p>}
       <Modal
         actions={
           <Button
@@ -387,7 +328,7 @@ const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
                       : 'hover:bg-gray-700'
                   )}
                   disabled={loadingPage}
-                  onClick={() => setPage((page) => page + 1)}
+                  onClick={load}
                 >
                   {!loadingPage ? (
                     <svg

@@ -3,31 +3,17 @@ import PreferencesContext, {
   InstructionMode,
   VisibilityMode,
 } from '../contexts/PreferencesContext'
-import { isSupported } from '../utils/support'
 import Footer from './Footer'
 import Header from './Header'
-import NotSupported from './NotSupported'
 import Root from './Root'
 
 const App = () => {
-  const [instructionMode, setInstructionMode] = useState<InstructionMode>(
-    InstructionMode.Text
+  const [instructionMode, setInstructionMode] = useState<InstructionMode>(() =>
+    Number(localStorage.getItem('instructionMode') ?? InstructionMode.Text)
   )
-  const [visibilityMode, setVisibilityMode] = useState<VisibilityMode>(
-    VisibilityMode.Visible
+  const [visibilityMode, setVisibilityMode] = useState<VisibilityMode>(() =>
+    Number(localStorage.getItem('visibilityMode') ?? VisibilityMode.Visible)
   )
-
-  useEffect(() => {
-    const [storedInstructionMode, storedVisibilityMode] = [
-      localStorage.getItem('instructionMode'),
-      localStorage.getItem('visibilityMode'),
-    ]
-
-    if (storedInstructionMode)
-      setInstructionMode(JSON.parse(storedInstructionMode) as InstructionMode)
-    if (storedVisibilityMode)
-      setVisibilityMode(JSON.parse(storedVisibilityMode) as VisibilityMode)
-  }, [])
 
   useEffect(() => {
     localStorage.setItem('instructionMode', JSON.stringify(instructionMode))
@@ -46,15 +32,11 @@ const App = () => {
         setVisibilityMode,
       }}
     >
-      <main className="px-8 py-16 sm:py-32">
-        <div className="w-full max-w-xl mx-auto">
-          <Header />
-
-          {isSupported() ? <Root /> : <NotSupported />}
-
-          <Footer />
-        </div>
-      </main>
+      <div className="mx-auto max-w-6xl px-6 pb-8 text-gray-100 sm:px-10">
+        <Header />
+        <Root />
+        <Footer />
+      </div>
     </PreferencesContext.Provider>
   )
 }

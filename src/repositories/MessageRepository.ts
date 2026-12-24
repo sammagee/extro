@@ -1,76 +1,61 @@
 import parsePhoneNumberFromString from 'libphonenumber-js'
-import { Database as SqlJsDatabase } from 'sql.js'
+import type { Database } from 'sql.js'
 import Data from '../config/data'
-import Conversation from '../models/Conversation'
 import Message, { MessageService } from '../models/Message'
 import parseTimestamp from '../utils/datetime'
-import { ContactEntries } from './ContactRepository'
-import { Repository } from './Repository'
+import type { ContactEntries } from './ContactRepository'
 
-class MessageRepository implements Repository<Message[]> {
-  private messages: Message[] = []
-  private db: SqlJsDatabase
-  private contacts: ContactEntries
-  private conversation: Conversation
-
+export default class MessageRepository {
   constructor(
-    db: SqlJsDatabase,
-    contacts: ContactEntries,
-    conversation: Conversation
-  ) {
-    this.db = db
-    this.contacts = contacts
-    this.conversation = conversation
-  }
+    private db: Database,
+    private contacts: ContactEntries,
+    private chatId: string
+  ) {}
 
-  public async getAll(page: number = 0): Promise<Message[]> {
-    const query = `
-      SELECT
-        message.ROWID,
-        CASE WHEN (message.is_from_me = 1) THEN NULL
-        ELSE handle.id
-        END AS handle_id,
-        ${parseTimestamp('message.date')} AS date,
-        message.is_from_me,
-        message.text,
-        message.service
-      FROM message
-      JOIN chat_message_join
-        ON message.ROWID = chat_message_join.message_id
-      JOIN chat
-        ON chat.ROWID = chat_message_join.chat_id
-      LEFT JOIN handle
-        ON message.handle_id = handle.ROWID
-      WHERE chat.chat_identifier = '${this.conversation.id}'
-      ORDER BY message.date DESC
-      LIMIT ${Data.limit} OFFSET ${Data.limit * page}
-    `
-    const messagesTemp = this.db.exec(query)?.[0]?.values
+  private static readonly source = `
+    FROM message
+    JOIN chat_message_join ON message.ROWID = chat_message_join.message_id
+    JOIN chat ON chat.ROWID = chat_message_join.chat_id
+    WHERE chat.chat_identifier = ?`;
 
-    if (!messagesTemp) return []
-
-    this.messages = await Promise.all(
-      messagesTemp.map(async (message) => {
-        const index = parsePhoneNumberFromString(
-          message[1]?.toString() || ''
-        )?.number.toString()
-        const contact = index
-          ? this.contacts[index] || (message[1] as string)
-          : (message[1] as string)
-
-        return new Message(
-          message[0]?.toString() || '',
-          contact,
-          message[2]?.toString() || '',
-          Boolean(parseInt(message[3]?.toString() || '0')),
-          (message[5]?.toString() || 'SMS') as MessageService,
-          message[4]?.toString() || ''
-        )
-      })
+  // Keep the sorted cursor between pages so SQLite only sorts the thread once.
+  *pages() {
+    const statement = this.db.prepare(
+      `
+      SELECT message.ROWID, (SELECT id FROM handle WHERE ROWID = message.handle_id),
+        ${parseTimestamp('message.date')}, message.is_from_me, message.text, message.service
+      ${MessageRepository.source}
+      ORDER BY message.date DESC, message.ROWID DESC
+    `,
+      [this.chatId]
     )
-
-    return this.messages
+    try {
+      let page: Message[] = []
+      while (statement.step()) {
+        const [id, handle, date, fromMe, text, service] = statement.get()
+        const sender = fromMe ? 'Me' : String(handle ?? 'Unknown')
+        const number = fromMe
+          ? undefined
+          : parsePhoneNumberFromString(sender)?.number
+        const contact = number ? (this.contacts[number] ?? sender) : sender
+        page.push(
+          new Message(
+            String(id),
+            contact,
+            String(date),
+            Boolean(fromMe),
+            service as MessageService,
+            String(text ?? '')
+          )
+        )
+        if (page.length === Data.limit) {
+          yield page
+          page = []
+        }
+      }
+      if (page.length) yield page
+    } finally {
+      statement.free()
+    }
   }
 }
-
-export default MessageRepository
