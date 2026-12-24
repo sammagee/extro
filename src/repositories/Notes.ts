@@ -1,5 +1,6 @@
+import { sql as querySql } from 'drizzle-orm'
 import { BinaryReader, WireType } from '@bufbuild/protobuf/wire'
-import type { Database } from 'sql.js'
+import { Database } from '../db/SQL'
 import { gunzipSync } from 'fflate'
 import type { Entry } from './Library'
 
@@ -34,20 +35,18 @@ export function decodeNote(
   db: Database
 ) {
   const columns = db
-    .exec('PRAGMA table_info(ZICCLOUDSYNCINGOBJECT)')[0]
-    .values.map((row) => row[1])
+    .all(querySql`PRAGMA table_info(ZICCLOUDSYNCINGOBJECT)`)
+    .map((row) => row[1])
   function resolve(identifier: string) {
     const direct = assets.get(identifier.toLowerCase())
     if (!identifier || direct || !columns.includes('ZIDENTIFIER'))
       return { asset: direct, label: '' }
     const media = columns.includes('ZMEDIA')
-    const row = db.exec(
-      `SELECT ${media ? 'm.ZIDENTIFIER' : 'NULL'}, ${columns.includes('ZALTTEXT') ? 'a.ZALTTEXT' : 'NULL'}
+    const row =
+      db.all(querySql`SELECT ${querySql.raw(media ? 'm.ZIDENTIFIER' : 'NULL')}, ${querySql.raw(columns.includes('ZALTTEXT') ? 'a.ZALTTEXT' : 'NULL')}
       FROM ZICCLOUDSYNCINGOBJECT a
-      ${media ? 'LEFT JOIN ZICCLOUDSYNCINGOBJECT m ON a.ZMEDIA=m.Z_PK' : ''}
-      WHERE a.ZIDENTIFIER = ? COLLATE NOCASE LIMIT 1`,
-      [identifier]
-    )[0]?.values[0]
+      ${querySql.raw(media ? 'LEFT JOIN ZICCLOUDSYNCINGOBJECT m ON a.ZMEDIA=m.Z_PK' : '')}
+      WHERE a.ZIDENTIFIER = ${identifier} COLLATE NOCASE LIMIT 1`)[0]
     return {
       asset: assets.get(String(row?.[0] || '').toLowerCase()),
       label: String(row?.[1] || ''),
@@ -87,20 +86,22 @@ export function decodeNote(
 
 export function noteList(db: Database) {
   const columns = db
-    .exec('PRAGMA table_info(ZICCLOUDSYNCINGOBJECT)')[0]
-    .values.map((row) => row[1])
+    .all(querySql`PRAGMA table_info(ZICCLOUDSYNCINGOBJECT)`)
+    .map((row) => row[1])
   const column = (name: string) =>
-    columns.includes(name) ? 'n.' + name : 'NULL'
+    columns.includes(name)
+      ? querySql`n.${querySql.identifier(name)}`
+      : querySql`NULL`
   const folder = columns.includes('ZFOLDER') && columns.includes('ZTITLE2')
   const result =
-    db.exec(`SELECT d.Z_PK, ${column('ZTITLE1')}, ${column('ZSNIPPET')},
+    db.all(querySql`SELECT d.Z_PK, ${column('ZTITLE1')}, ${column('ZSNIPPET')},
     ${column('ZISPASSWORDPROTECTED')}, ${column('ZISPINNED')},
-    ${folder ? 'f.ZTITLE2' : 'NULL'}, ${column('ZMODIFICATIONDATE1')}, ${column('ZFOLDER')}
+    ${querySql.raw(folder ? 'f.ZTITLE2' : 'NULL')}, ${column('ZMODIFICATIONDATE1')}, ${column('ZFOLDER')}
     FROM ZICNOTEDATA d JOIN ZICCLOUDSYNCINGOBJECT n ON n.Z_PK = d.ZNOTE
-    ${folder ? 'LEFT JOIN ZICCLOUDSYNCINGOBJECT f ON f.Z_PK = n.ZFOLDER' : ''}
+    ${querySql.raw(folder ? 'LEFT JOIN ZICCLOUDSYNCINGOBJECT f ON f.Z_PK = n.ZFOLDER' : '')}
     WHERE COALESCE(${column('ZMARKEDFORDELETION')},0) = 0
     ORDER BY 5 DESC, 7 DESC`)
-  return (result[0]?.values ?? []).map(
+  return result.map(
     ([id, title, snippet, locked, pinned, folder, date, folderId]) => ({
       id: Number(id),
       title: String(title || 'Untitled'),

@@ -1,3 +1,4 @@
+import { sql as querySql } from 'drizzle-orm'
 import {
   ChevronLeft,
   Circle,
@@ -7,7 +8,7 @@ import {
 } from 'lucide-react'
 import { snapshot } from '../db/snapshot'
 import { useEffect, useRef, useState } from 'react'
-import type { Database } from 'sql.js'
+import { Database } from '../db/SQL'
 import { decodeNote, noteList } from '../repositories/Notes'
 import { original, save } from '../repositories/Library'
 import type { BrowserProps } from './LibraryBrowser'
@@ -35,7 +36,7 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
           : undefined
       )
       if (!active) return
-      database.current = new sql.Database(bytes)
+      database.current = new Database(sql, bytes)
       setResult({ list: noteList(database.current), incomplete })
     }
     load().catch(() => setError('Could not read this Notes database.'))
@@ -52,10 +53,9 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
     setContent(undefined)
     if (item.locked) return setError('Locked note')
     try {
-      const data = database.current!.exec(
-        'SELECT ZDATA FROM ZICNOTEDATA WHERE Z_PK=?',
-        [item.id]
-      )[0].values[0][0]
+      const data = database.current!.all(
+        querySql`SELECT ZDATA FROM ZICNOTEDATA WHERE Z_PK=${item.id}`
+      )[0][0]
       if (!(data instanceof Uint8Array)) throw new Error()
       setContent(decodeNote(data, library.assets, database.current!))
     } catch {

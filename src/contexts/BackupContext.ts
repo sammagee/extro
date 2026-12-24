@@ -1,8 +1,8 @@
 import { createContext } from 'react'
-import { SqlJsStatic } from 'sql.js'
+import { Sqlite3Static } from '@sqlite.org/sqlite-wasm'
 
 export interface IBackupContext {
-  sql: SqlJsStatic | null
+  sql: Sqlite3Static | null
   backupFolder: FileSystemDirectoryHandle | null
 }
 

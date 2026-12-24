@@ -1,12 +1,12 @@
 import { List } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
-import { SqlJsStatic } from 'sql.js'
+import { Sqlite3Static } from '@sqlite.org/sqlite-wasm'
 import BackupContext from '../contexts/BackupContext'
 import ContactsContext from '../contexts/ContactsContext'
 import DatabaseFactory from '../db/DatabaseFactory'
 import { inventory, type Library } from '../repositories/Library'
 import LibraryBrowser from './LibraryBrowser'
-import SQL from '../db/SQL'
+import initSQLite from '../db/SQL'
 import ContactRepository, {
   ContactEntries,
 } from '../repositories/ContactRepository'
@@ -26,7 +26,7 @@ enum Step {
 }
 
 const Root = () => {
-  const [sql, setSql] = useState<SqlJsStatic | null>(null)
+  const [sql, setSql] = useState<Sqlite3Static | null>(null)
   const [backupFolder, setBackupFolder] =
     useState<FileSystemDirectoryHandle | null>(null)
   const [library, setLibrary] = useState<Library>()
@@ -103,7 +103,7 @@ const Root = () => {
   useEffect(() => backupBtn.current?.focus(), [backupBtn])
 
   useEffect(() => {
-    SQL.getInstance().then((instance) => setSql(instance))
+    initSQLite().then((instance) => setSql(instance))
   }, [])
 
   return (

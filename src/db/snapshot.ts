@@ -1,4 +1,4 @@
-// SQL.js opens a single file. Apply only committed frames from the current WAL
+// SQLite deserializes a single file. Apply only committed frames from the current WAL
 // generation to a private copy. https://sqlite.org/fileformat2.html#walformat
 export async function snapshot(
   database: ArrayBuffer,

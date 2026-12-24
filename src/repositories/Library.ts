@@ -1,5 +1,9 @@
+import { eq, sql as query } from 'drizzle-orm'
+import { queryBuilder } from '../db/SQL'
+import { manifest } from '../db/schema'
 import { zipSync } from 'fflate'
-import type { SqlJsStatic, Database } from 'sql.js'
+import type { Sqlite3Static } from '@sqlite.org/sqlite-wasm'
+import { Database } from '../db/SQL'
 import Locations from '../config/locations'
 
 export type Entry = { id: string; path: string; name: string; date?: string }
@@ -11,11 +15,11 @@ export async function original(folder: FileSystemDirectoryHandle, item: Entry) {
 }
 
 export async function readDatabase<T>(
-  sql: SqlJsStatic,
+  sql: Sqlite3Static,
   file: File,
   read: (db: Database) => T
 ) {
-  const db = new sql.Database(new Uint8Array(await file.arrayBuffer()))
+  const db = new Database(sql, new Uint8Array(await file.arrayBuffer()))
   try {
     return read(db)
   } finally {
@@ -24,7 +28,7 @@ export async function readDatabase<T>(
 }
 
 export async function inventory(
-  sql: SqlJsStatic,
+  sql: Sqlite3Static,
   folder: FileSystemDirectoryHandle
 ) {
   const photos: Entry[] = []
@@ -35,47 +39,53 @@ export async function inventory(
   let catalog: Entry | undefined
   const ids = new Set<string>()
   try {
-    const manifest = await (await folder.getFileHandle('Manifest.db')).getFile()
-    await readDatabase(sql, manifest, (db) => {
-      db.each(
-        'SELECT fileID, domain, relativePath FROM Files WHERE flags = 1',
-        (row) => {
-          const id = String(row.fileID)
-          const domain = String(row.domain)
-          const path = String(row.relativePath)
-          const name = path.split('/').at(-1)
-          if (!name || !/^[a-f0-9]{40}$/i.test(id)) return
-          if (Object.values(Locations).includes(id)) ids.add(id)
-          const item: Entry = { id, path, name }
-          if (domain === 'CameraRollDomain' || domain === 'MediaDomain') {
-            if (
-              /^(Media\/)?DCIM\/.+\.(heic|heif|jpe?g|png|gif|webp|dng|mov|mp4|m4v)$/i.test(
-                path
-              )
-            )
-              photos.push(item)
-            if (path.endsWith('PhotoData/Photos.sqlite')) catalog = item
-          }
-          if (domain === 'AppDomainGroup-group.com.apple.notes') {
-            if (path === 'NoteStore.sqlite') notes = item
-            if (path === 'NoteStore.sqlite-wal') notesLog = item
-            const identifier = path.match(/(?:^|\/)Media\/([^/]+)\//)?.[1]
-            if (identifier) assets.set(identifier.toLowerCase(), item)
-          }
+    const indexFile = await (
+      await folder.getFileHandle('Manifest.db')
+    ).getFile()
+    await readDatabase(sql, indexFile, (db) => {
+      const filesQuery = queryBuilder
+        .select({
+          id: manifest.id,
+          domain: manifest.domain,
+          path: manifest.path,
+        })
+        .from(manifest)
+        .where(eq(manifest.flags, 1))
+      for (const [fileID, fileDomain, relativePath] of db.rows(filesQuery)) {
+        const id = String(fileID)
+        const domain = String(fileDomain)
+        const path = String(relativePath)
+        const name = path.split('/').at(-1)
+        if (!name || !/^[a-f0-9]{40}$/i.test(id)) continue
+        if (Object.values(Locations).includes(id)) ids.add(id)
+        const item: Entry = { id, path, name }
+        if (domain === 'CameraRollDomain' || domain === 'MediaDomain') {
           if (
-            /^(AppDomain(Group)?-|HomeDomain$|MediaDomain$)/.test(domain) &&
-            /^(Documents|File Provider Storage|Library\/Mobile Documents|Media\/Downloads)\//.test(
+            /^(Media\/)?DCIM\/.+\.(heic|heif|jpe?g|png|gif|webp|dng|mov|mp4|m4v)$/i.test(
               path
             )
-          ) {
-            files.push({
-              ...item,
-              path: domain.replace(/^AppDomain(Group)?-/, '') + '/' + path,
-            })
-          }
-        },
-        () => {}
-      )
+          )
+            photos.push(item)
+          if (path.endsWith('PhotoData/Photos.sqlite')) catalog = item
+        }
+        if (domain === 'AppDomainGroup-group.com.apple.notes') {
+          if (path === 'NoteStore.sqlite') notes = item
+          if (path === 'NoteStore.sqlite-wal') notesLog = item
+          const identifier = path.match(/(?:^|\/)Media\/([^/]+)\//)?.[1]
+          if (identifier) assets.set(identifier.toLowerCase(), item)
+        }
+        if (
+          /^(AppDomain(Group)?-|HomeDomain$|MediaDomain$)/.test(domain) &&
+          /^(Documents|File Provider Storage|Library\/Mobile Documents|Media\/Downloads)\//.test(
+            path
+          )
+        ) {
+          files.push({
+            ...item,
+            path: domain.replace(/^AppDomain(Group)?-/, '') + '/' + path,
+          })
+        }
+      }
     })
   } catch (error) {
     // Older backups may have only the known hashed databases.
@@ -97,14 +107,12 @@ export async function inventory(
         photos.map((item) => [item.path.replace(/^Media\//, ''), item])
       )
       await readDatabase(sql, await original(folder, catalog), (db) => {
-        db.each(
-          "SELECT ZDIRECTORY, ZFILENAME, date(ZDATECREATED + 978307200, 'unixepoch') AS taken FROM ZASSET",
-          (row) => {
-            const photo = byPath.get(row.ZDIRECTORY + '/' + row.ZFILENAME)
-            if (photo && row.taken) photo.date = String(row.taken)
-          },
-          () => {}
-        )
+        for (const [directory, name, taken] of db.rows(
+          query`SELECT ZDIRECTORY, ZFILENAME, date(ZDATECREATED + 978307200, 'unixepoch') FROM ZASSET`
+        )) {
+          const photo = byPath.get(directory + '/' + name)
+          if (photo && taken) photo.date = String(taken)
+        }
       })
     } catch {
       /* DCIM originals can still be browsed without Photos metadata. */

@@ -1,5 +1,8 @@
+import { desc, sql } from 'drizzle-orm'
+import { voicemail } from '../db/schema'
+import { queryBuilder } from '../db/SQL'
 import parsePhoneNumberFromString from 'libphonenumber-js'
-import { Database as SqlJsDatabase } from 'sql.js'
+import type { Database as BackupDatabase } from '../db/SQL'
 import Data from '../config/data'
 import Voicemail from '../models/Voicemail'
 import { ContactEntries } from './ContactRepository'
@@ -7,30 +10,28 @@ import { Repository } from './Repository'
 
 class VoicemailRepository implements Repository<Voicemail[]> {
   private voicemails: Voicemail[] = []
-  private db: SqlJsDatabase
+  private db: BackupDatabase
   private contacts: ContactEntries
 
-  constructor(db: SqlJsDatabase, contacts: ContactEntries) {
+  constructor(db: BackupDatabase, contacts: ContactEntries) {
     this.db = db
     this.contacts = contacts
   }
 
   public async getAll(page: number = 0): Promise<Voicemail[]> {
-    const query = `
-      SELECT
-        ROWID,
-        sender,
-        datetime(date, 'unixepoch') AS datetime,
-        duration,
-        trashed_date
-      FROM voicemail
-      ORDER BY date DESC
-      LIMIT ${Data.limit} OFFSET ${Data.limit * page}
-    `
-    const voicemailsTemp = this.db.exec(query)?.[0]?.values
-
-    if (!voicemailsTemp) return []
-
+    const query = queryBuilder
+      .select({
+        id: voicemail.id,
+        sender: voicemail.sender,
+        date: sql`datetime(${voicemail.date}, 'unixepoch')`,
+        duration: voicemail.duration,
+        trashed: voicemail.trashed,
+      })
+      .from(voicemail)
+      .orderBy(desc(voicemail.date))
+      .limit(Data.limit)
+      .offset(Data.limit * page)
+    const voicemailsTemp = this.db.all(query)
     this.voicemails = await Promise.all(
       voicemailsTemp.map(async (voicemail) => {
         const index = parsePhoneNumberFromString(

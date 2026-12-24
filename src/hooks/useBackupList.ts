@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from 'react'
-import type { Database } from 'sql.js'
+import { Database } from '../db/SQL'
 import Data from '../config/data'
 import BackupContext from '../contexts/BackupContext'
 import ContactsContext from '../contexts/ContactsContext'

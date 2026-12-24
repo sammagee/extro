@@ -1,5 +1,7 @@
+import { attributedBody, messageText } from './messageBody'
+import { sql as querySql } from 'drizzle-orm'
 import parsePhoneNumberFromString from 'libphonenumber-js'
-import { Database as SqlJsDatabase } from 'sql.js'
+import type { Database as BackupDatabase } from '../db/SQL'
 import Data from '../config/data'
 import Contact from '../models/Contact'
 import Conversation from '../models/Conversation'
@@ -8,48 +10,34 @@ import { Repository } from './Repository'
 
 class ConversationRepository implements Repository<Conversation[]> {
   private conversations: Conversation[] = []
-  private db: SqlJsDatabase
+  private db: BackupDatabase
   private contacts: ContactEntries
 
-  constructor(db: SqlJsDatabase, contacts: ContactEntries) {
+  constructor(db: BackupDatabase, contacts: ContactEntries) {
     this.db = db
     this.contacts = contacts
   }
 
   public async getAll(page: number = 0): Promise<Conversation[]> {
-    const query = `
-      SELECT
-        messages.chat_identifier,
-        messages.handles,
-        messages.date,
-        messages.is_from_me,
-        messages.text
-      FROM (
-        SELECT
-          chat.chat_identifier,
-          (SELECT GROUP_CONCAT(id)
-            FROM handle
-            JOIN chat_handle_join
-              ON chat_handle_join.chat_id = chat.ROWID
-            WHERE handle.ROWID = chat_handle_join.handle_id
-          ) AS handles,
-          message.is_from_me,
-          message.date,
-          message.text
+    const query = querySql`
+      WITH latest AS (
+        SELECT chat.chat_identifier, chat.ROWID AS chat_id, message.ROWID AS message_id,
+          ROW_NUMBER() OVER (PARTITION BY chat.chat_identifier ORDER BY message.date DESC, message.ROWID DESC) AS position
         FROM message
-        JOIN chat_message_join
-          ON message.ROWID = chat_message_join.message_id
-        JOIN chat
-          ON chat.ROWID = chat_message_join.chat_id
-        ORDER BY message.date DESC
-      ) AS messages
-      GROUP BY messages.chat_identifier
-      ORDER BY messages.date DESC
+        JOIN chat_message_join ON message.ROWID = chat_message_join.message_id
+        JOIN chat ON chat.ROWID = chat_message_join.chat_id
+      )
+      SELECT latest.chat_identifier,
+        (SELECT GROUP_CONCAT(handle.id)
+          FROM handle JOIN chat_handle_join ON handle.ROWID = chat_handle_join.handle_id
+          WHERE chat_handle_join.chat_id = latest.chat_id),
+        message.date, message.is_from_me, message.text, ${attributedBody(this.db)}
+      FROM latest JOIN message ON message.ROWID = latest.message_id
+      WHERE latest.position = 1
+      ORDER BY message.date DESC, message.ROWID DESC
       LIMIT ${Data.limit} OFFSET ${Data.limit * page}
     `
-    const conversationsTemp = this.db.exec(query)?.[0]?.values
-
-    if (!conversationsTemp) return []
+    const conversationsTemp = this.db.all(query)
 
     this.conversations = await Promise.all(
       conversationsTemp.map(async (conversation) => {
@@ -77,7 +65,7 @@ class ConversationRepository implements Repository<Conversation[]> {
           contacts,
           conversation[2]?.toString() || '',
           Boolean(conversation[3]),
-          conversation[4]?.toString() || ''
+          messageText(conversation[4], conversation[5])
         )
       })
     )

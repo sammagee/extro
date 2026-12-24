@@ -1,7 +1,7 @@
 import CategoryButton from './CategoryButton'
 import { Images, Folder, StickyNote } from 'lucide-react'
 import { useContext, useState } from 'react'
-import type { SqlJsStatic } from 'sql.js'
+import type { Sqlite3Static } from '@sqlite.org/sqlite-wasm'
 import PreferencesContext, {
   VisibilityMode,
 } from '../contexts/PreferencesContext'
@@ -14,7 +14,7 @@ import Notes from './Notes'
 export type BrowserProps = {
   library: Library
   folder: FileSystemDirectoryHandle
-  sql: SqlJsStatic
+  sql: Sqlite3Static
 }
 
 export default function LibraryBrowser(props: BrowserProps) {
