@@ -1,3 +1,4 @@
+import CategoryButton from './CategoryButton'
 import { MessageCircleMore, ArrowLeft, ArrowDown } from 'lucide-react'
 import MessageRepository from '../repositories/MessageRepository'
 import { useMemo } from 'react'
@@ -68,23 +69,13 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
 
   return (
     <>
-      <Button
+      <CategoryButton
         ref={ref}
-        className="w-full mt-6"
-        disabled={loading}
+        label="Conversations"
+        icon={MessageCircleMore}
         loading={loading}
         onClick={open}
-      >
-        <span className="flex-shrink-0 inline-block w-5" />
-
-        <span className="flex-1 mx-4 text-center">Conversations</span>
-
-        {loading ? (
-          <LoadingIndicator color="text-brand-100" />
-        ) : (
-          <MessageCircleMore className="flex-shrink-0 w-5 h-5 opacity-75" />
-        )}
-      </Button>
+      />
 
       {error && <p role="alert">{error}</p>}
       <Modal

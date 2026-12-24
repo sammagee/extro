@@ -1,3 +1,4 @@
+import CategoryButton from './CategoryButton'
 import {
   Voicemail,
   Trash2,
@@ -125,23 +126,13 @@ const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
 
   return (
     <>
-      <Button
+      <CategoryButton
         ref={ref}
-        className="w-full mt-6"
-        disabled={loading}
+        label="Voicemails"
+        icon={Voicemail}
         loading={loading}
         onClick={open}
-      >
-        <span className="flex-shrink-0 inline-block w-5" />
-
-        <span className="flex-1 mx-4 text-center">Voicemails</span>
-
-        {loading ? (
-          <LoadingIndicator color="text-brand-100" />
-        ) : (
-          <Voicemail className="flex-shrink-0 w-5 h-5 opacity-75" />
-        )}
-      </Button>
+      />
 
       {error && <p role="alert">{error}</p>}
       <Modal

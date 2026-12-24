@@ -80,73 +80,48 @@
     </main>
 
     <section aria-label="Explore capabilities">
-      <details class="messages">
-        <summary>
-          {{MessageCircleMore}}
-          Messages
-          <span class="toggle">{{ChevronDown}}</span>
-          <span class="scene" aria-hidden="true">
-            <span class="incoming">Made it to the lake?</span>
-            <span class="outgoing">Just in time for sunset.</span>
-            <span class="incoming">Save me a spot!</span>
+      <article class="messages">
+        <h2>{{MessageCircleMore}} Messages</h2>
+        <span class="scene" aria-hidden="true">
+          <span class="incoming">Made it to the lake?</span>
+          <span class="outgoing">Just in time for sunset.</span>
+          <span class="incoming">Save me a spot!</span>
+        </span>
+      </article>
+      <article class="photos">
+        <h2>{{Images}} Photos</h2>
+        <span class="scene" aria-hidden="true">
+          <span><img src="/src/assets/lake.webp" alt="" /></span>
+          <span><img src="/src/assets/forest.webp" alt="" /></span>
+          <span><img src="/src/assets/peak.webp" alt="" /></span>
+          <span><img src="/src/assets/shore.webp" alt="" /></span>
+          <span><img src="/src/assets/sunset.webp" alt="" /></span>
+        </span>
+      </article>
+      <article class="files">
+        <h2>{{Folder}} Files</h2>
+        <span class="scene" aria-hidden="true">
+          <span class="file-row">{{Folder}} Cabin weekend {{ChevronRight}}</span>
+          <span class="file-row">{{FileText}} Trail map.pdf <small>2.4 MB</small></span>
+          <span class="file-row">{{FileImage}} Sunset.heic <small>1.8 MB</small></span>
+        </span>
+      </article>
+      <article class="notes">
+        <h2>{{StickyNote}} Notes</h2>
+        <span class="scene" aria-hidden="true">
+          <span class="paper">
+            <strong>Cabin weekend</strong>
+            <span>{{CircleCheck}} Pack camera</span>
+            <span>{{Circle}} Buy coffee</span>
           </span>
-        </summary>
-        <p>{{Download}} Full conversation · HTML</p>
-      </details>
-      <details class="photos">
-        <summary>
-          {{Images}}
-          Photos
-          <span class="toggle">{{ChevronDown}}</span>
-          <span class="scene" aria-hidden="true">
-            <span><img src="/src/assets/lake.webp" alt="" /></span>
-            <span><img src="/src/assets/forest.webp" alt="" /></span>
-            <span><img src="/src/assets/peak.webp" alt="" /></span>
-            <span><img src="/src/assets/shore.webp" alt="" /></span>
-            <span><img src="/src/assets/sunset.webp" alt="" /></span>
-          </span>
-        </summary>
-        <p>{{Download}} Originals · JPEG · Photo + video ZIP</p>
-      </details>
-      <details class="files">
-        <summary>
-          {{Folder}}
-          Files
-          <span class="toggle">{{ChevronDown}}</span>
-          <span class="scene" aria-hidden="true">
-            <span class="file-row">{{Folder}} Cabin weekend {{ChevronRight}}</span>
-            <span class="file-row">{{FileText}} Trail map.pdf <small>2.4 MB</small></span>
-            <span class="file-row">{{FileImage}} Sunset.heic <small>1.8 MB</small></span>
-          </span>
-        </summary>
-        <p>{{Download}} Original files · Folder ZIP</p>
-      </details>
-      <details class="notes">
-        <summary>
-          {{StickyNote}}
-          Notes
-          <span class="toggle">{{ChevronDown}}</span>
-          <span class="scene" aria-hidden="true">
-            <span class="paper">
-              <strong>Cabin weekend</strong>
-              <span>{{CircleCheck}} Pack camera</span>
-              <span>{{Circle}} Buy coffee</span>
-            </span>
-          </span>
-        </summary>
-        <p>{{Download}} Markdown · HTML with files</p>
-      </details>
-      <details class="voicemail">
-        <summary>
-          {{Voicemail}}
-          Voicemail
-          <span class="toggle">{{ChevronDown}}</span>
-          <span class="scene" aria-hidden="true">
-            <span class="wave"><i style="--height:11%"></i><i style="--height:21%"></i><i style="--height:14%"></i><i style="--height:41%"></i><i style="--height:74%"></i><i style="--height:49%"></i><i style="--height:68%"></i><i style="--height:29%"></i><i style="--height:36%"></i><i style="--height:13%"></i><i style="--height:22%"></i><i style="--height:52%"></i><i style="--height:92%"></i><i style="--height:64%"></i><i style="--height:35%"></i><i style="--height:77%"></i><i style="--height:44%"></i><i style="--height:27%"></i><i style="--height:46%"></i><i style="--height:58%"></i><i style="--height:30%"></i><i style="--height:21%"></i><i style="--height:10%"></i><i style="--height:17%"></i><i style="--height:29%"></i><i style="--height:69%"></i><i style="--height:87%"></i><i style="--height:55%"></i><i style="--height:68%"></i><i style="--height:33%"></i><i style="--height:48%"></i><i style="--height:18%"></i><i style="--height:32%"></i><i style="--height:24%"></i><i style="--height:11%"></i></span>
-          </span>
-        </summary>
-        <p>{{Download}} Original audio · AMR</p>
-      </details>
+        </span>
+      </article>
+      <article class="voicemail">
+        <h2>{{Voicemail}} Voicemail</h2>
+        <span class="scene" aria-hidden="true">
+          <span class="wave"><i style="--height:11%"></i><i style="--height:21%"></i><i style="--height:14%"></i><i style="--height:41%"></i><i style="--height:74%"></i><i style="--height:49%"></i><i style="--height:68%"></i><i style="--height:29%"></i><i style="--height:36%"></i><i style="--height:13%"></i><i style="--height:22%"></i><i style="--height:52%"></i><i style="--height:92%"></i><i style="--height:64%"></i><i style="--height:35%"></i><i style="--height:77%"></i><i style="--height:44%"></i><i style="--height:27%"></i><i style="--height:46%"></i><i style="--height:58%"></i><i style="--height:30%"></i><i style="--height:21%"></i><i style="--height:10%"></i><i style="--height:17%"></i><i style="--height:29%"></i><i style="--height:69%"></i><i style="--height:87%"></i><i style="--height:55%"></i><i style="--height:68%"></i><i style="--height:33%"></i><i style="--height:48%"></i><i style="--height:18%"></i><i style="--height:32%"></i><i style="--height:24%"></i><i style="--height:11%"></i></span>
+        </span>
+      </article>
     </section>
 
     <footer>

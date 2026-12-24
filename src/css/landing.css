@@ -105,7 +105,7 @@ section {
   margin: clamp(76px, 10vh, 128px) 0 56px;
 }
 
-details {
+article {
   --accent: #34d399;
   position: relative;
   grid-column: span 2;
@@ -141,43 +141,24 @@ details {
   --accent: #fda4af;
 }
 
-summary {
+h2 {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 20px 24px;
-  cursor: pointer;
+  margin: 0;
   font-size: 19px;
   letter-spacing: -0.03em;
   font-weight: 650;
-  user-select: none;
 }
 
-summary::-webkit-details-marker {
-  display: none;
-}
-summary:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -4px;
-  border-radius: inherit;
-}
-summary > svg {
+h2 > svg {
   width: 23px;
   height: 28px;
   color: var(--accent);
 }
-.toggle {
-  margin-left: auto;
-  width: 27px;
-  height: 27px;
-  border-radius: 50%;
-  background: #ffffff0e;
-  display: grid;
-  place-items: center;
-  transition: 0.3s;
-}
-.scene,
-details p {
+.scene {
+  inset: 60px 0 18px;
   position: absolute;
   display: flex;
   justify-content: center;
@@ -186,45 +167,14 @@ details p {
   font-weight: 400;
   letter-spacing: normal;
 }
-.scene {
-  inset: 60px 0 18px;
-  transition: transform 0.3s;
-}
-details {
+article {
   height: 240px;
 }
 .messages,
 .photos {
   height: 282px;
 }
-summary {
-  box-sizing: border-box;
-  height: 100%;
-  align-items: flex-start;
-}
-details p {
-  inset: auto 6px 13px;
-  margin: 0;
-  gap: 7px;
-  color: var(--accent);
-  font-size: 13px;
-  animation: reveal 0.3s ease-out;
-  pointer-events: none;
-}
-@keyframes reveal {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-details[open] .scene {
-  transform: translateY(-15px) scale(0.94);
-}
-details[open] .toggle {
-  transform: rotate(180deg);
-  color: var(--accent);
-}
-details:is(:hover, :focus-within, [open]) {
+article:is(:hover, :active) {
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
@@ -251,10 +201,10 @@ details:is(:hover, :focus-within, [open]) {
   color: #06251d;
   border-bottom-right-radius: 5px;
 }
-.messages:is(:hover, :focus-within) .incoming {
+.messages:is(:hover, :active) .incoming {
   transform: translateX(9px);
 }
-.messages:is(:hover, :focus-within) .outgoing {
+.messages:is(:hover, :active) .outgoing {
   transform: translateX(-9px);
 }
 
@@ -281,7 +231,7 @@ details:is(:hover, :focus-within, [open]) {
   object-fit: cover;
   transition: transform 0.55s ease;
 }
-.photos:is(:hover, :focus-within) img {
+.photos:is(:hover, :active) img {
   transform: scale(1.08);
 }
 .photos .scene span:hover img {
@@ -320,7 +270,7 @@ details:is(:hover, :focus-within, [open]) {
   margin-left: auto;
   color: #bdbdc5;
 }
-.files:is(:hover, :focus-within) .file-row:first-child {
+.files:is(:hover, :active) .file-row:first-child {
   transform: translateX(6px);
 }
 .file-row:hover {
@@ -352,10 +302,10 @@ details:is(:hover, :focus-within, [open]) {
   color: #997000;
   transition: fill 0.3s;
 }
-.notes:is(:hover, :focus-within) .paper span:last-child svg {
+.notes:is(:hover, :active) .paper span:last-child svg {
   fill: #facc15;
 }
-.notes:is(:hover, :focus-within) .paper {
+.notes:is(:hover, :active) .paper {
   transform: rotate(0) translateY(-4px);
 }
 
@@ -372,7 +322,7 @@ details:is(:hover, :focus-within, [open]) {
   border-radius: 4px;
   background: var(--accent);
 }
-.voicemail:is(:hover, :focus-within) i {
+.voicemail:is(:hover, :active) i {
   animation: pulse 0.58s infinite alternate ease-in-out;
 }
 .wave i:nth-child(3n) {
@@ -401,7 +351,7 @@ footer {
   section {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  section details {
+  section article {
     grid-column: span 1;
   }
   section .voicemail {

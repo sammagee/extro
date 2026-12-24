@@ -1,3 +1,4 @@
+import CategoryButton from './CategoryButton'
 import { Images, Folder, StickyNote } from 'lucide-react'
 import { useContext, useState } from 'react'
 import type { SqlJsStatic } from 'sql.js'
@@ -19,9 +20,9 @@ export type BrowserProps = {
 export default function LibraryBrowser(props: BrowserProps) {
   const { photos, files, notes } = props.library
   const choices = [
-    { name: 'Photos', icon: Images, count: photos.length },
-    { name: 'Files', icon: Folder, count: files.length },
-    { name: 'Notes', icon: StickyNote, count: notes ? undefined : 0 },
+    { name: 'Photos', icon: Images, available: photos.length > 0 },
+    { name: 'Files', icon: Folder, available: files.length > 0 },
+    { name: 'Notes', icon: StickyNote, available: !!notes },
   ]
   const [category, setCategory] = useState<(typeof choices)[number]>()
   const { visibilityMode } = useContext(PreferencesContext)
@@ -29,28 +30,15 @@ export default function LibraryBrowser(props: BrowserProps) {
   return (
     <>
       {choices
-        .filter((choice) => choice.count !== 0)
-        .map((choice) => {
-          const Icon = choice.icon
-          return (
-            <Button
-              key={choice.name}
-              className="w-full mt-6"
-              onClick={() => setCategory(choice)}
-            >
-              <span className="w-5 shrink-0" />
-              <span className="flex-1 mx-4 text-center">
-                {choice.name}
-                {choice.count !== undefined && (
-                  <span className="text-sm ml-2">
-                    {choice.count.toLocaleString()}
-                  </span>
-                )}
-              </span>
-              <Icon className="shrink-0 w-5 h-5 opacity-75" />
-            </Button>
-          )
-        })}
+        .filter((choice) => choice.available)
+        .map((choice) => (
+          <CategoryButton
+            key={choice.name}
+            label={choice.name}
+            icon={choice.icon}
+            onClick={() => setCategory(choice)}
+          />
+        ))}
       <Modal
         isOpen={!!category}
         setIsOpen={() => setCategory(undefined)}

@@ -227,7 +227,7 @@ const Root = () => {
               >
                 {contacts && library && backupFolder && sql && (
                   <div ref={choices}>
-                    <div className="grid sm:grid-cols-2 gap-x-3">
+                    <div className="mt-5 overflow-hidden rounded-xl bg-gray-800 divide-y divide-gray-700 empty:hidden">
                       {library.messages && <Conversations />}
                       {library.voicemail && <Voicemails ref={voicemailsBtn} />}
                       <LibraryBrowser
