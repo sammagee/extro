@@ -110,9 +110,7 @@ export function noteList(db: Database) {
       pinned: Boolean(pinned),
       folderId: String(folderId ?? 'other'),
       folder: String(folder || 'Notes'),
-      date: date
-        ? new Date((Number(date) + 978307200) * 1000).toLocaleDateString()
-        : '',
+      date: date ? new Date((Number(date) + 978307200) * 1000) : undefined,
     })
   )
 }

@@ -129,7 +129,7 @@ const MessagePage = memo(function MessagePage({
                     <Avatar
                       contact={message.contact}
                       size="size-8"
-                      disableTooltip={hidden}
+                      disableTooltip
                     />
                   )}
                 </div>

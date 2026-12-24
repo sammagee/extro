@@ -43,7 +43,7 @@ export default function LibraryBrowser(props: BrowserProps) {
       <Modal
         isOpen={!!category}
         setIsOpen={() => setCategory(undefined)}
-        title={category?.name ?? ''}
+        title={category?.name === 'Photos' ? 'Library' : (category?.name ?? '')}
         icon={category && <category.icon />}
         actions={
           <Button variant="secondary" onClick={() => setCategory(undefined)}>

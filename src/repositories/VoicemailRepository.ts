@@ -19,6 +19,12 @@ class VoicemailRepository implements Repository<Voicemail[]> {
   }
 
   public async getAll(page: number = 0): Promise<Voicemail[]> {
+    const columns = this.db
+      .all(sql`PRAGMA table_info(voicemail)`)
+      .map((row) => row[1])
+    const transcript = ['transcription', 'transcript'].find((name) =>
+      columns.includes(name)
+    )
     const query = queryBuilder
       .select({
         id: voicemail.id,
@@ -26,6 +32,8 @@ class VoicemailRepository implements Repository<Voicemail[]> {
         date: sql`datetime(${voicemail.date}, 'unixepoch')`,
         duration: voicemail.duration,
         trashed: voicemail.trashed,
+        read: columns.includes('read') ? sql`"read"` : sql`NULL`,
+        transcript: transcript ? sql`${sql.identifier(transcript)}` : sql`NULL`,
       })
       .from(voicemail)
       .orderBy(desc(voicemail.date))
@@ -37,16 +45,21 @@ class VoicemailRepository implements Repository<Voicemail[]> {
         const index = parsePhoneNumberFromString(
           voicemail[1]?.toString() || ''
         )?.number.toString()
+        const caller = String(voicemail[1] || 'Unknown')
         const contact = index
-          ? this.contacts[index] || (voicemail[1] as string)
-          : (voicemail[1] as string)
+          ? this.contacts[index] ||
+            parsePhoneNumberFromString(index)?.formatInternational() ||
+            caller
+          : caller
 
         return new Voicemail(
           voicemail[0]?.toString() || '',
           contact,
           voicemail[2]?.toString() || '',
           parseInt(voicemail[3]?.toString() || '0'),
-          Boolean(voicemail[4])
+          Boolean(voicemail[4]),
+          voicemail[5] === 0,
+          typeof voicemail[6] === 'string' ? voicemail[6] : ''
         )
       })
     )

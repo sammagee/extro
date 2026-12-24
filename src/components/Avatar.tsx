@@ -22,32 +22,33 @@ const Avatar = ({
   size = 'w-12 h-12',
   tooltipPlacement = 'right',
 }: AvatarProps) => {
+  const avatar = (
+    <div
+      className={clsx(
+        'flex items-center justify-center flex-shrink-0 bg-linear-to-b from-[#555267] to-[#302949] rounded-full select-none text-white',
+        className,
+        border,
+        size
+      )}
+    >
+      {contact instanceof Contact && contact.getInitials() ? (
+        <span className="text-base font-semibold">{contact.getInitials()}</span>
+      ) : (
+        <span className="inline-flex items-center justify-center overflow-hidden rounded-full">
+          <UserRound className="w-6 h-6" />
+        </span>
+      )}
+    </div>
+  )
+  if (disableTooltip) return avatar
   return (
     <Tooltip
       content={
         <>{contact instanceof Contact ? contact.getFullName() : contact}</>
       }
-      disabled={disableTooltip}
       placement={tooltipPlacement}
     >
-      <div
-        className={clsx(
-          'flex items-center justify-center flex-shrink-0 bg-gray-700 rounded-full select-none text-gray-400',
-          className,
-          border,
-          size
-        )}
-      >
-        {contact instanceof Contact && contact.getInitials() ? (
-          <span className="text-base font-semibold">
-            {contact.getInitials()}
-          </span>
-        ) : (
-          <span className="inline-flex items-center justify-center overflow-hidden rounded-full">
-            <UserRound className="w-6 h-6" />
-          </span>
-        )}
-      </div>
+      {avatar}
     </Tooltip>
   )
 }

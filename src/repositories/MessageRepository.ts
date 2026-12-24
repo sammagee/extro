@@ -25,15 +25,20 @@ export default class MessageRepository {
       WHERE chat.chat_identifier = ${this.chatId}
       ORDER BY message.date DESC, message.ROWID DESC
     `
+    const senders = new Map<string, Message['contact']>()
     let page: Message[] = []
     for (const [id, handle, date, fromMe, text, service, body] of this.db.rows(
       query
     )) {
       const sender = fromMe ? 'Me' : String(handle ?? 'Unknown')
-      const number = fromMe
-        ? undefined
-        : parsePhoneNumberFromString(sender)?.number
-      const contact = number ? (this.contacts[number] ?? sender) : sender
+      let contact = senders.get(sender)
+      if (contact === undefined) {
+        const number = fromMe
+          ? undefined
+          : parsePhoneNumberFromString(sender)?.number
+        contact = number ? (this.contacts[number] ?? sender) : sender
+        senders.set(sender, contact)
+      }
       page.push(
         new Message(
           String(id),

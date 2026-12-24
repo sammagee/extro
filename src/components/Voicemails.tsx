@@ -25,7 +25,6 @@ import Button from './Button'
 import LoadingIndicator from './icons/LoadingIndicator'
 import Modal from './Modal'
 import RadialProgress from './RadialProgress'
-import Tooltip from './Tooltip'
 
 let amr: BenzAMRRecorder
 
@@ -148,71 +147,70 @@ const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
         icon={<Voicemail />}
         isOpen={isOpen}
         setIsOpen={setIsOpen}
-        title="Voicemails"
+        title="Voicemail"
       >
         {voicemails.length > 0 && (
           <div className="w-full">
             <ScrollArea
               id="voicemailsContainer"
               ref={container}
-              className="mt-3 sm:-ml-6 max-h-48"
+              className="mt-3 max-h-[56dvh]"
             >
               {voicemails.map((voicemail) => (
-                <div key={voicemail.id}>
-                  <div className="flex items-center justify-between w-full px-6 py-2 space-x-3 overflow-hidden text-left group">
-                    <div className="flex items-center space-x-3">
-                      <div className="flex items-center flex-shrink-0 -space-x-6">
-                        <Avatar contact={voicemail.contact} disableTooltip />
-                      </div>
-
-                      <div>
-                        <span
-                          className={clsx(
-                            'block font-semibold',
-                            visibilityMode === VisibilityMode.Hidden &&
-                              'filter blur-sm'
+                <div key={voicemail.id} className="flex gap-3 pt-3">
+                  <Avatar
+                    contact={voicemail.contact}
+                    disableTooltip
+                    size="size-11"
+                  />
+                  <div className="min-w-0 flex-1 border-b border-white/15 pb-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 text-white font-semibold">
+                          {voicemail.unread && (
+                            <span
+                              role="img"
+                              aria-label="Unread"
+                              className="size-2.5 shrink-0 rounded-full bg-[#0a84ff]"
+                            />
                           )}
-                        >
-                          {voicemail.contact instanceof Contact
-                            ? voicemail.contact.getFullName()
-                            : voicemail.contact}
-                        </span>
-                        <div className="flex items-center space-x-1 text-gray-500">
-                          <Tooltip
-                            content={
-                              voicemail.getDuration('m') !== '0'
-                                ? voicemail.getDuration(
-                                    'm [minutes], s [seconds]'
-                                  )
-                                : voicemail.getDuration('s [seconds]')
-                            }
-                            placement="right"
+                          <span
+                            className={clsx(
+                              'truncate',
+                              visibilityMode === VisibilityMode.Hidden &&
+                                'blur-sm'
+                            )}
                           >
-                            <time>{voicemail.getDuration()}</time>
-                          </Tooltip>
-                          <span>&middot;</span>
-                          <Tooltip
-                            content={voicemail.datetime}
-                            placement="right"
-                          >
-                            <span>{dayjs(voicemail.datetime).fromNow()}</span>
-                          </Tooltip>
+                            {voicemail.contact instanceof Contact
+                              ? voicemail.contact.getFullName()
+                              : voicemail.contact}
+                          </span>
                           {voicemail.trashed && (
-                            <>
-                              <span>&middot;</span>
-                              <Tooltip
-                                content="This voicemail was deleted"
-                                placement="right"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </Tooltip>
-                            </>
+                            <Trash2 aria-label="Deleted" size={14} />
                           )}
+                        </div>
+                        {voicemail.transcript && (
+                          <p
+                            className={clsx(
+                              'line-clamp-2 text-sm text-[#98989d]',
+                              visibilityMode === VisibilityMode.Hidden &&
+                                'blur-sm'
+                            )}
+                          >
+                            “{voicemail.transcript}”
+                          </p>
+                        )}
+                      </div>
+                      <div className="shrink-0 text-right text-sm">
+                        <time title={voicemail.datetime} className="text-white">
+                          {dayjs(voicemail.datetime).format('M/D/YY')}
+                        </time>
+                        <div className="tabular-nums text-[#98989d]">
+                          {voicemail.getDuration()}
                         </div>
                       </div>
                     </div>
-
-                    <div className="flex items-center flex-shrink-0 space-x-2">
+                    <div className="flex gap-2 mt-1">
                       {currentVoicemail && currentVoicemail === voicemail.id ? (
                         <button
                           className="flex items-center justify-center w-10 h-10 transition-colors duration-200 ease-in-out bg-gray-800 rounded-full select-none hover:bg-gray-700 focus:bg-gray-700 focus:ring-2 focus:ring-gray-700 focus:outline-none focus:ring-offset-2 focus:ring-offset-gray-800"
@@ -221,13 +219,13 @@ const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
                         >
                           <RadialProgress
                             className="absolute"
-                            color="text-brand-500"
+                            color="text-sky-400"
                             radius={24}
                             stroke={2}
                             progress={currentVoicemailProgress || 0}
                           />
 
-                          <CircleStop className="w-5 h-5 text-gray-500" />
+                          <CircleStop className="w-5 h-5 text-gray-200" />
                         </button>
                       ) : (
                         <button
@@ -235,7 +233,7 @@ const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
                           aria-label="Play voicemail"
                           onClick={() => play(voicemail.id)}
                         >
-                          <CirclePlay className="w-5 h-5 text-gray-500" />
+                          <CirclePlay className="w-5 h-5 text-gray-200" />
                         </button>
                       )}
 
@@ -252,7 +250,7 @@ const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
                           )
                         }
                       >
-                        <Download className="w-5 h-5 text-gray-500" />
+                        <Download className="w-5 h-5 text-gray-200" />
                       </button>
                     </div>
                   </div>
@@ -273,15 +271,13 @@ const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
                   onClick={load}
                 >
                   {!loadingPage ? (
-                    <ArrowDown className="w-4 h-4 text-gray-500" />
+                    <ArrowDown className="w-4 h-4 text-gray-200" />
                   ) : (
                     <LoadingIndicator size="w-4 h-4" />
                   )}
                 </button>
               ) : (
-                <p className="py-4 mx-auto text-xs text-center text-gray-600">
-                  End of Voicemails
-                </p>
+                <p className="sr-only">End of Voicemails</p>
               )}
             </ScrollArea>
           </div>

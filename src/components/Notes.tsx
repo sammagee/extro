@@ -121,42 +121,69 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
     labels.add(label)
     folders.set(id, label)
   }
-  if (!note)
+  if (!note) {
+    const visible = list.filter((item) => !group || item.folderId === group)
+    const sections = Map.groupBy(visible, (item) => {
+      if (item.pinned) return 'Pinned'
+      if (!item.date) return 'Undated'
+      return item.date.toLocaleDateString(undefined, {
+        month: 'long',
+        year:
+          item.date.getFullYear() === new Date().getFullYear()
+            ? undefined
+            : 'numeric',
+      })
+    })
     return (
       <>
         {warning}
-        <select
-          aria-label="Folder"
-          className="w-full bg-gray-800 rounded-lg p-2 text-yellow-300"
-          value={group}
-          onChange={(e) => setGroup(e.target.value)}
-        >
-          <option value="">All folders</option>
-          {Array.from(folders).map(([id, name]) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
-        {list
-          .filter((item) => !group || item.folderId === group)
-          .map((item) => (
-            <button
-              key={item.id}
-              className="block w-full text-left border-b border-gray-700 py-3"
-              onClick={() => open(item)}
-            >
-              <strong className="block truncate">
-                {item.pinned && 'Pinned · '}
-                {item.title}
-              </strong>
-              <span className="block truncate text-sm text-gray-400">
-                {item.date} {item.locked ? 'Locked' : item.snippet}
-              </span>
-            </button>
-          ))}
+        <div className="flex justify-between items-center mb-4">
+          <span className="text-gray-400 text-sm">
+            {visible.length} {visible.length === 1 ? 'Note' : 'Notes'}
+          </span>
+          <select
+            aria-label="Folder"
+            className="max-w-[65%] bg-[#1c1c1e] rounded-full px-3 py-1.5 text-sm text-yellow-300"
+            value={group}
+            onChange={(e) => setGroup(e.target.value)}
+          >
+            <option value="">All folders</option>
+            {Array.from(folders).map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
+        {Array.from(sections, ([heading, items]) => (
+          <section className="mb-6" key={heading}>
+            <h3 className="font-semibold text-xl mb-2">{heading}</h3>
+            <div className="overflow-hidden bg-[#1c1c1e] rounded-3xl">
+              {items.map((item) => (
+                <button
+                  key={item.id}
+                  className="block w-full pl-6 text-left hover:bg-white/5 focus-visible:-outline-offset-2 last:[&>span]:border-b-0"
+                  onClick={() => open(item)}
+                >
+                  <span className="block border-b border-white/15 py-2.5 pr-4">
+                    <strong className="block truncate font-semibold">
+                      {item.title}
+                    </strong>
+                    <span className="block truncate text-sm text-[#a1a1a6]">
+                      {item.date?.toLocaleDateString(undefined, {
+                        dateStyle: 'short',
+                      })}{' '}
+                      {item.locked ? 'Locked' : item.snippet}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        ))}
       </>
     )
+  }
   return (
     <>
       <button

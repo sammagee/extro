@@ -50,14 +50,12 @@ const Modal = ({
           leaveFrom="translate-y-0 opacity-100 sm:scale-100"
           leaveTo="translate-y-4 opacity-0 sm:translate-y-0 sm:scale-95"
         >
-          <DialogPanel className="w-full text-left align-bottom transition-all transform bg-gray-900 rounded-2xl shadow-xl sm:my-8 sm:align-center sm:max-w-lg">
+          <DialogPanel className="w-full text-left align-bottom transition-all transform bg-black border border-white/15 rounded-[28px] shadow-xl sm:my-8 sm:align-center sm:max-w-lg">
             <div className="p-4 sm:p-6">
               <div className="min-w-0">
                 <header className="flex items-center">
-                  <Dialog.Title className="flex items-center text-lg font-semibold leading-6 text-gray-200 sm:h-10">
-                    {icon && (
-                      <span className="mr-3 text-emerald-400">{icon}</span>
-                    )}
+                  <Dialog.Title className="flex items-center text-3xl font-bold tracking-tight leading-tight text-white">
+                    {icon && <span className="mr-2 text-gray-400">{icon}</span>}
                     {title}
                   </Dialog.Title>
                 </header>
@@ -67,7 +65,7 @@ const Modal = ({
             </div>
 
             {actions && (
-              <div className="flex flex-row-reverse items-center justify-start p-4 bg-gray-800 rounded-b-2xl sm:px-6 sm:py-3">
+              <div className="flex flex-row-reverse items-center justify-start px-4 py-2 border-t border-white/10 sm:px-6 sm:py-3">
                 {actions}
               </div>
             )}

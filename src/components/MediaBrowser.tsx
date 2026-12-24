@@ -1,6 +1,8 @@
 import {
   ChevronLeft,
-  ChevronRight,
+  Search,
+  CalendarDays,
+  Grid3X3,
   Download,
   FileArchive,
   FileText,
@@ -187,6 +189,49 @@ function Preview({
   )
 }
 
+function FileTile({ item, folder }: Props) {
+  const [size, setSize] = useState('')
+  const image = /\.(jpe?g|gif|png|webp|hei[cf])$/i.test(item.name)
+  useEffect(() => {
+    let active = true
+    original(folder, item)
+      .then((file) => {
+        if (!active) return
+        const formatter = new Intl.NumberFormat(undefined, {
+          maximumFractionDigits: 1,
+        })
+        setSize(
+          file.size < 1000
+            ? file.size + ' bytes'
+            : file.size < 1000000
+              ? formatter.format(file.size / 1000) + ' KB'
+              : formatter.format(file.size / 1000000) + ' MB'
+        )
+      })
+      .catch(() => {
+        if (active) setSize('Unavailable')
+      })
+    return () => {
+      active = false
+    }
+  }, [item, folder])
+  return (
+    <>
+      <span className="mx-auto flex size-16 sm:size-20 items-center justify-center overflow-hidden rounded-md [&>svg]:size-14">
+        {image ? (
+          <Preview thumbnail folder={folder} item={item} />
+        ) : (
+          fileIcon(item.name)
+        )}
+      </span>
+      <span className="mt-2 line-clamp-2 text-sm leading-tight">
+        {item.name}
+      </span>
+      <span className="text-xs text-gray-400">{size}</span>
+    </>
+  )
+}
+
 export default function MediaBrowser({
   folder,
   entries,
@@ -196,6 +241,8 @@ export default function MediaBrowser({
   entries: Entry[]
   photos: boolean
 }) {
+  const [search, setSearch] = useState('')
+  const [groupMonths, setGroupMonths] = useState(false)
   const [prefix, setPrefix] = useState('')
   const [selected, select] = useState<Entry>()
   const [page, setPage] = useState(0)
@@ -207,12 +254,20 @@ export default function MediaBrowser({
   const children: Entry[] = []
   for (const item of items) {
     const parts = item.path.slice(prefix.length).split('/')
-    if (photos || parts.length === 1) children.push(item)
+    if (search.trim()) {
+      if (
+        item.name
+          .toLocaleLowerCase()
+          .includes(search.trim().toLocaleLowerCase())
+      )
+        children.push(item)
+    } else if (photos || parts.length === 1) children.push(item)
     else folders.add(parts[0])
   }
   const index = selected ? children.indexOf(selected) : -1
   const pageSize = 24
   function navigate(path: string) {
+    setSearch('')
     setPrefix(path)
     setPage(0)
     setError('')
@@ -308,58 +363,107 @@ export default function MediaBrowser({
         </>
       ) : (
         <>
-          {!photos && (
+          {photos ? (
+            <div className="flex justify-between items-center mb-3">
+              <span className="text-sm font-semibold">
+                {entries.length.toLocaleString()}{' '}
+                {entries.length === 1 ? 'Item' : 'Items'}
+              </span>
+              <button
+                className="rounded-full bg-white/10 p-2"
+                aria-label={groupMonths ? 'Continuous grid' : 'Group by month'}
+                onClick={() => setGroupMonths(!groupMonths)}
+              >
+                {groupMonths ? (
+                  <Grid3X3 size={18} />
+                ) : (
+                  <CalendarDays size={18} />
+                )}
+              </button>
+            </div>
+          ) : (
             <>
-              {prefix && (
+              <div className="flex items-center justify-between gap-2 mb-3">
+                {prefix && (
+                  <button
+                    className="bg-white/10 p-2 rounded-full"
+                    aria-label="Back"
+                    onClick={() =>
+                      navigate(
+                        prefix
+                          .split('/')
+                          .slice(0, -2)
+                          .map((p) => p + '/')
+                          .join('')
+                      )
+                    }
+                  >
+                    <ChevronLeft size={19} />
+                  </button>
+                )}
+                <h3 className="truncate font-semibold" title={prefix}>
+                  {prefix.split('/').at(-2) || 'App documents'}
+                </h3>
                 <button
-                  className="py-2 text-emerald-400"
+                  className="flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-3 py-2 text-sm"
+                  disabled={busy}
+                  aria-label="Save folder as ZIP"
                   onClick={() =>
-                    navigate(
-                      prefix
-                        .split('/')
-                        .slice(0, -2)
-                        .map((p) => p + '/')
-                        .join('')
-                    )
+                    download(items, prefix.split('/').at(-2) || 'Documents')
                   }
                 >
-                  <ChevronLeft className="inline" size={18} /> Back
+                  <FileArchive size={16} />
+                  {busy ? 'Saving…' : 'Save ZIP'}
                 </button>
-              )}
-              <div className="text-sm text-gray-400 mb-3">
-                {prefix || 'App documents'}
               </div>
-              <button
-                className="inline-flex gap-2 items-center px-3 py-2 bg-emerald-400/10 rounded-xl mb-3 text-sm font-medium text-emerald-300"
-                disabled={busy}
-                onClick={() =>
-                  download(items, prefix.split('/').at(-2) || 'Documents')
-                }
-              >
-                <FileArchive size={17} />
-                {busy ? 'Saving…' : 'Save folder as ZIP'}
-              </button>
-              {Array.from(folders).map((name) => (
-                <button
-                  className="flex items-center gap-3 w-full p-3 bg-gray-800 rounded-xl mb-1 hover:bg-gray-700 text-left"
-                  key={name}
-                  onClick={() => navigate(prefix + name + '/')}
-                >
-                  <Folder className="shrink-0 text-sky-300 fill-sky-400/40" />
-                  <span className="flex-1">{name}</span>
-                  <ChevronRight size={18} className="text-gray-400 shrink-0" />
-                </button>
-              ))}
+              <label className="flex items-center gap-2 px-4 py-2 bg-[#1c1c1e] rounded-full text-gray-400 mb-5 focus-within:ring-2">
+                <Search size={19} />
+                <input
+                  type="search"
+                  aria-label="Search files"
+                  placeholder="Search"
+                  className="min-w-0 flex-1 text-white outline-none"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value)
+                    setPage(0)
+                  }}
+                />
+              </label>
+              {search.trim() && !children.length && <p>No matching files</p>}
             </>
           )}
           <div
-            className={photos ? 'grid grid-cols-3 sm:grid-cols-4 gap-1.5' : ''}
+            className={
+              photos
+                ? 'grid grid-cols-3 gap-0.5'
+                : 'grid grid-cols-3 gap-x-3 gap-y-6 items-start'
+            }
           >
+            {Array.from(folders, (name) => (
+              <button
+                key={name}
+                className="min-w-0 hover:brightness-110"
+                title={name}
+                onClick={() => navigate(prefix + name + '/')}
+              >
+                <span className="flex items-center justify-center mx-auto size-16 sm:size-20">
+                  <Folder
+                    className="size-full text-sky-300 fill-sky-400"
+                    strokeWidth={1}
+                  />
+                </span>
+                <span className="line-clamp-2 mt-2 text-sm leading-tight">
+                  {name}
+                </span>
+              </button>
+            ))}
             {children
               .slice(page * pageSize, (page + 1) * pageSize)
               .map((item, i, list) => (
                 <Fragment key={item.id}>
                   {photos &&
+                    groupMonths &&
                     (!i || monthLabel(list[i - 1]) !== monthLabel(item)) && (
                       <h3 className="col-span-full font-semibold py-2">
                         {monthLabel(item)}
@@ -370,8 +474,8 @@ export default function MediaBrowser({
                     title={[item.name, item.date].filter(Boolean).join(' · ')}
                     className={
                       photos
-                        ? 'aspect-square overflow-hidden rounded-xl bg-gray-800 hover:brightness-110 transition'
-                        : 'flex items-center gap-3 w-full p-3 bg-gray-800 rounded-xl mb-1 hover:bg-gray-700 text-left'
+                        ? 'aspect-square overflow-hidden rounded-[2px] bg-gray-800 hover:brightness-110 transition'
+                        : 'min-w-0 hover:brightness-110'
                     }
                     onClick={() => select(item)}
                   >
@@ -386,14 +490,7 @@ export default function MediaBrowser({
                         )}
                       </>
                     ) : (
-                      <>
-                        {fileIcon(item.name)}
-                        <span className="flex-1">{item.name}</span>
-                        <ChevronRight
-                          size={18}
-                          className="text-gray-400 shrink-0"
-                        />
-                      </>
+                      <FileTile folder={folder} item={item} />
                     )}
                   </button>
                 </Fragment>
