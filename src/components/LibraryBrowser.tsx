@@ -1,3 +1,4 @@
+import ScrollArea from './ScrollArea'
 import CategoryButton from './CategoryButton'
 import { Images, Folder, StickyNote } from 'lucide-react'
 import { useContext, useState } from 'react'
@@ -50,7 +51,7 @@ export default function LibraryBrowser(props: BrowserProps) {
           </Button>
         }
       >
-        <div className="max-h-[60dvh] overflow-auto text-gray-100 text-base break-words [overflow-wrap:anywhere]">
+        <ScrollArea className="max-h-[60dvh] text-gray-100 text-base break-words [overflow-wrap:anywhere]">
           {hidden ? (
             <p>Switch visibility to Visible to preview and save these items.</p>
           ) : category?.name === 'Notes' ? (
@@ -64,7 +65,7 @@ export default function LibraryBrowser(props: BrowserProps) {
               />
             )
           )}
-        </div>
+        </ScrollArea>
       </Modal>
     </>
   )

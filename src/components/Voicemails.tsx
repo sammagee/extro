@@ -1,3 +1,4 @@
+import ScrollArea from './ScrollArea'
 import CategoryButton from './CategoryButton'
 import {
   Voicemail,
@@ -11,7 +12,6 @@ import useBackupList from '../hooks/useBackupList'
 import BenzAMRRecorder from 'benz-amr-recorder'
 import clsx from 'clsx'
 import dayjs from 'dayjs'
-import uniqueId from 'lodash/uniqueId'
 import React, { forwardRef, useContext, useEffect, useState } from 'react'
 import PreferencesContext, {
   IPreferencesContext,
@@ -152,13 +152,13 @@ const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
       >
         {voicemails.length > 0 && (
           <div className="w-full">
-            <div
+            <ScrollArea
               id="voicemailsContainer"
               ref={container}
-              className="mt-3 overflow-y-auto sm:-ml-6 max-h-48 shadow-scroll overscroll-contain"
+              className="mt-3 sm:-ml-6 max-h-48"
             >
               {voicemails.map((voicemail) => (
-                <div key={uniqueId('voicemail')}>
+                <div key={voicemail.id}>
                   <div className="flex items-center justify-between w-full px-6 py-2 space-x-3 overflow-hidden text-left group">
                     <div className="flex items-center space-x-3">
                       <div className="flex items-center flex-shrink-0 -space-x-6">
@@ -283,7 +283,7 @@ const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
                   End of Voicemails
                 </p>
               )}
-            </div>
+            </ScrollArea>
           </div>
         )}
       </Modal>

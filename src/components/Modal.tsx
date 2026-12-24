@@ -38,7 +38,7 @@ const Modal = ({
           leaveFrom="opacity-100"
           leaveTo="opacity-0"
         >
-          <DialogBackdrop className="fixed inset-0 transition-all bg-black/90 backdrop-blur-sm focus:outline-none" />
+          <DialogBackdrop className="fixed inset-0 transition-all bg-black/90 focus:outline-none" />
         </Transition.Child>
 
         <Transition.Child

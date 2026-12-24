@@ -1,10 +1,10 @@
+import ScrollArea from './ScrollArea'
 import CategoryButton from './CategoryButton'
 import { MessageCircleMore, ArrowLeft, ArrowDown } from 'lucide-react'
 import MessageRepository from '../repositories/MessageRepository'
 import { useMemo } from 'react'
 import useBackupList from '../hooks/useBackupList'
 import clsx from 'clsx'
-import uniqueId from 'lodash/uniqueId'
 import React, { forwardRef, useContext, useEffect, useState } from 'react'
 import PreferencesContext, {
   IPreferencesContext,
@@ -83,6 +83,8 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
           <>
             {selectedConversation && (
               <Button
+                variant="secondary"
+                className="border border-gray-600 bg-gray-700 hover:bg-gray-600"
                 offsetClass="ml-3 focus:ring-offset-gray-800"
                 onClick={downloadMessages}
               >
@@ -138,15 +140,15 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
 
         {!selectedConversation && (
           <div className="w-full">
-            <div
+            <ScrollArea
               id="conversationsContainer"
               ref={container}
-              className="mt-3 overflow-y-auto max-h-48 sm:-ml-6 shadow-scroll overscroll-contain"
+              className="mt-3 max-h-48 sm:-ml-6"
             >
               {conversations?.map((conversation) => (
                 <button
                   className="flex items-center justify-between w-full px-6 py-2 space-x-3 overflow-hidden text-left transition-colors ease-in-out duration-250 rounded-xl focus:outline-none hover:bg-gray-800 focus:bg-gray-800 group"
-                  key={uniqueId('conversation')}
+                  key={conversation.id}
                   onClick={() => selectConversation(conversation)}
                 >
                   <div
@@ -165,26 +167,26 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
                   <div className="relative flex items-center flex-shrink-0 -space-x-10 group">
                     {conversation.contacts
                       .slice(0, 3)
-                      .map((contact: Contact | string) => (
+                      .map((contact: Contact | string, index) => (
                         <Avatar
                           contact={contact}
                           className="transition-colors ease-in-out duration-250"
                           border="border-4 border-gray-900 group-hover:border-gray-800 group-focus:border-gray-800"
                           tooltipPlacement="left"
-                          key={uniqueId('conversationContact')}
+                          key={index}
                         />
                       ))
                       .reverse()}
 
                     <div className="absolute right-0 flex items-center flex-shrink-0 transition-opacity ease-in-out opacity-0 hover:opacity-100 duration-250 group">
                       {conversation.contacts
-                        .map((contact: Contact | string) => (
+                        .map((contact: Contact | string, index) => (
                           <Avatar
                             contact={contact}
                             className="-ml-10 transition-all ease-in-out duration-250 group-hover:-ml-4"
                             border="border-4 border-gray-900 group-hover:border-gray-800 group-focus:border-gray-800"
                             tooltipPlacement="left"
-                            key={uniqueId('conversationContact')}
+                            key={index}
                           />
                         ))
                         .reverse()}
@@ -217,7 +219,7 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
                   End of Conversations
                 </p>
               )}
-            </div>
+            </ScrollArea>
           </div>
         )}
 
