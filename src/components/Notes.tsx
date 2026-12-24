@@ -10,7 +10,7 @@ type Note = ReturnType<typeof noteList>[number]
 export default function Notes({ sql, folder, library }: BrowserProps) {
   const database = useRef<Database | null>(null)
   const body = useRef<HTMLDivElement>(null)
-  const [list, setList] = useState<Note[]>()
+  const [result, setResult] = useState<{ list: Note[]; incomplete: boolean }>()
   const [group, setGroup] = useState('')
   const [note, setNote] = useState<Note>()
   const [content, setContent] = useState<ReturnType<typeof decodeNote>>()
@@ -21,11 +21,15 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
       const file = await original(folder, library.notes!)
       const data = await file.arrayBuffer()
       const log = library.notesLog
-        ? await (await original(folder, library.notesLog)).arrayBuffer()
-        : undefined
+      const { bytes, incomplete } = await snapshot(
+        data,
+        log
+          ? async () => (await original(folder, log)).arrayBuffer()
+          : undefined
+      )
       if (!active) return
-      database.current = new sql.Database(snapshot(data, log))
-      setList(noteList(database.current))
+      database.current = new sql.Database(bytes)
+      setResult({ list: noteList(database.current), incomplete })
     }
     load().catch(() => setError('Could not read this Notes database.'))
     return () => {
@@ -87,8 +91,20 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
     }
   }
 
-  if (!list) return <p>{error || 'Opening Notes…'}</p>
-  if (!list.length) return <p>No notes found.</p>
+  if (!result) return <p>{error || 'Opening Notes…'}</p>
+  const { list, incomplete } = result
+  const warning = incomplete && (
+    <p role="status">
+      Couldn’t read the Notes change log. Recent edits may be missing.
+    </p>
+  )
+  if (!list.length)
+    return (
+      <>
+        {warning}
+        <p>No notes found.</p>
+      </>
+    )
   const folders = new Map(list.map((item) => [item.folderId, item.folder]))
   const labels = new Set<string>()
   for (const [id, name] of folders) {
@@ -101,6 +117,7 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
   if (!note)
     return (
       <>
+        {warning}
         <select
           aria-label="Folder"
           className="w-full bg-gray-800 rounded-lg p-2 text-yellow-300"
@@ -141,6 +158,7 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
       >
         ‹ Notes
       </button>
+      {warning}
       {error && <p role="alert">{error}</p>}
       {content && (
         <>

@@ -1,8 +1,25 @@
 // SQL.js opens a single file. Apply only committed frames from the current WAL
 // generation to a private copy. https://sqlite.org/fileformat2.html#walformat
-export function snapshot(database: ArrayBuffer, log?: ArrayBuffer) {
+export async function snapshot(
+  database: ArrayBuffer,
+  readLog?: () => Promise<ArrayBuffer>
+) {
+  if (readLog) {
+    try {
+      const log = await readLog()
+      if (log.byteLength)
+        return { bytes: applyLog(database, log), incomplete: false }
+    } catch {
+      // A backup may list a missing or truncated sidecar. Keep checkpointed notes.
+      return { bytes: new Uint8Array(database), incomplete: true }
+    }
+  }
+  return { bytes: new Uint8Array(database), incomplete: false }
+}
+
+function applyLog(database: ArrayBuffer, log: ArrayBuffer) {
   const base = new Uint8Array(database)
-  if (!log?.byteLength) return base
+  if (log.byteLength < 32) throw new Error('Incomplete WAL header')
   const wal = new DataView(log)
   const magic = wal.getUint32(0)
   const littleEndian = magic === 0x377f0682
