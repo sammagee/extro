@@ -47,13 +47,13 @@ svg {
 
 main {
   margin: auto 0;
-  padding-top: clamp(36px, 7svh, 96px);
+  padding-top: clamp(32px, 5svh, 72px);
   text-align: center;
 }
 
 h1 {
   margin: 0;
-  font-size: clamp(56px, min(8.5vw, 11svh), 112px);
+  font-size: clamp(56px, min(8.5vw, 10svh), 112px);
   line-height: 1.04;
   font-weight: 750;
   letter-spacing: -0.06em;
@@ -88,33 +88,56 @@ p {
   text-decoration: none;
 }
 
-.memories {
+.conversation {
+  width: min(100%, 28rem);
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: clamp(210px, 29svh, 360px);
-  margin: 0 -7vw;
-  padding: 0 15vw;
-  background: url('../assets/voicemail.png') center / 100% 72% no-repeat;
+  flex-direction: column;
+  align-self: center;
+  gap: 10px;
+  margin: clamp(36px, 6svh, 76px) 0;
+  font-size: clamp(15px, 1.25vw, 19px);
+  font-weight: 400;
 }
 
-.memories div {
-  padding: 11px 18px;
-  border-radius: 24px;
-  box-shadow: 0 0 32px 12px #18181b;
+.date {
+  margin-bottom: 6px;
+  color: #a1a1aa;
+  font-size: 13px;
+  text-align: center;
 }
 
-.memories .incoming {
+.incoming, .outgoing {
+  position: relative;
+  padding: 9px 18px;
+  border-radius: 22px;
+}
+
+.incoming {
+  align-self: flex-start;
   background: #323237;
-  border-bottom-left-radius: 5px;
-  transform: translateY(-70%);
 }
 
-.memories .outgoing {
+.outgoing {
+  align-self: flex-end;
   background: #34d399;
   color: #06251d;
-  border-bottom-right-radius: 5px;
-  transform: translateY(70%);
+}
+
+.incoming::before, .outgoing::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: -5px;
+  width: 18px;
+  height: 16px;
+  background: inherit;
+  clip-path: polygon(0 100%, 20% 82%, 30% 60%, 30% 0, 100% 0, 100% 70%, 65% 88%, 35% 98%);
+}
+
+.outgoing::before {
+  left: auto;
+  right: -5px;
+  transform: scaleX(-1);
 }
 
 footer {
@@ -125,22 +148,6 @@ footer {
 @media (max-width: 760px) {
   h1 {
     font-size: 8.5vw;
-  }
-
-  .memories {
-    padding: 0 7vw;
-    flex-direction: column;
-    justify-content: center;
-    background-size: 900px 55%;
-    font-size: 14px;
-  }
-
-  .incoming {
-    align-self: flex-start;
-  }
-
-  .outgoing {
-    align-self: flex-end;
   }
 
   footer {
