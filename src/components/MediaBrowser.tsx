@@ -249,18 +249,14 @@ export default function MediaBrowser({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const touch = useRef(0)
+  const query = search.trim().toLocaleLowerCase()
   const items = entries.filter((item) => item.path.startsWith(prefix))
   const folders = new Set<string>()
   const children: Entry[] = []
   for (const item of items) {
     const parts = item.path.slice(prefix.length).split('/')
-    if (search.trim()) {
-      if (
-        item.name
-          .toLocaleLowerCase()
-          .includes(search.trim().toLocaleLowerCase())
-      )
-        children.push(item)
+    if (query) {
+      if (item.name.toLocaleLowerCase().includes(query)) children.push(item)
     } else if (photos || parts.length === 1) children.push(item)
     else folders.add(parts[0])
   }
@@ -343,6 +339,9 @@ export default function MediaBrowser({
                 {selected.date}
               </span>
             </h3>
+            {query && (
+              <p className="mb-3 text-xs text-gray-400">{selected.path}</p>
+            )}
             <Preview key={selected.id} folder={folder} item={selected} />
             {companion && (
               <button
@@ -430,7 +429,7 @@ export default function MediaBrowser({
                   }}
                 />
               </label>
-              {search.trim() && !children.length && <p>No matching files</p>}
+              {query && !children.length && <p>No matching files</p>}
             </>
           )}
           <div
@@ -470,7 +469,7 @@ export default function MediaBrowser({
                       </h3>
                     )}
                   <button
-                    aria-label={item.name}
+                    aria-label={query ? item.path : item.name}
                     title={[item.name, item.date].filter(Boolean).join(' · ')}
                     className={
                       photos
@@ -490,7 +489,14 @@ export default function MediaBrowser({
                         )}
                       </>
                     ) : (
-                      <FileTile folder={folder} item={item} />
+                      <>
+                        <FileTile folder={folder} item={item} />
+                        {query && (
+                          <span className="block text-xs text-gray-400">
+                            {item.path.slice(0, item.path.lastIndexOf('/'))}
+                          </span>
+                        )}
+                      </>
                     )}
                   </button>
                 </Fragment>
