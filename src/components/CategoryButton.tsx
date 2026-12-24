@@ -24,7 +24,7 @@ export default function CategoryButton({
       disabled={loading}
       aria-busy={loading}
       onClick={onClick}
-      className="group flex w-full items-center gap-3 px-4 py-3.5 text-base font-medium text-gray-200 transition-colors hover:bg-gray-700 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-400 disabled:opacity-60"
+      className="group flex first-of-type:rounded-t-xl last-of-type:rounded-b-xl w-full items-center gap-3 px-4 py-3.5 text-base font-medium text-gray-200 transition-colors hover:bg-gray-700 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-400 disabled:opacity-60"
     >
       <Icon size={20} className="text-brand-400" />
       <span className="flex-1 text-left">{label}</span>

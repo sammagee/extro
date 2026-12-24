@@ -1,13 +1,6 @@
 import clsx from 'clsx'
 import dayjs from 'dayjs'
-import {
-  memo,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
+import { memo, useContext, useLayoutEffect, useRef, useState } from 'react'
 
 import PreferencesContext, {
   VisibilityMode,
@@ -26,7 +19,7 @@ export default function Messages({
   const sentinel = useRef<HTMLDivElement>(null)
   const [pages, setPages] = useState<Message[][]>([])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const cursor = repository.pages()
     const first = cursor.next().value
     setPages(first ? [first.reverse()] : [])
@@ -49,6 +42,14 @@ export default function Messages({
       cursor.return()
     }
   }, [repository])
+
+  useLayoutEffect(() => {
+    if (pages.length !== 1 || !container.current) return
+    // Move focus off the removed conversation button without scrolling an
+    // older row into view. In column-reverse the latest message is at zero.
+    container.current.focus({ preventScroll: true })
+    container.current.scrollTop = 0
+  }, [pages.length])
 
   // A single bottom-aligned flex child keeps scrollTop relative to the newest
   // message. Prepending history above it leaves the reading position intact.
