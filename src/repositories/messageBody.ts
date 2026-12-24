@@ -12,7 +12,11 @@ export function attributedBody(db: Database) {
 const utf8 = new TextDecoder('utf-8', { fatal: true })
 
 export function messageText(text: unknown, body: unknown) {
-  if (typeof text === 'string' && text) return text
+  const value = typeof text === 'string' && text ? text : decodeBody(body)
+  return value.replaceAll('\ufffc', '[Attachment]')
+}
+
+function decodeBody(body: unknown) {
   if (!(body instanceof Uint8Array) || body.length < 16) return ''
   // NSAttributedString archives encode their first NSString as a length-prefixed
   // UTF-8 string. Read only that value, never trailing attributes or objects.
