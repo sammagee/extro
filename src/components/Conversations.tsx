@@ -165,7 +165,7 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
                     </p>
                   </div>
 
-                  <div className="flex items-center flex-shrink-0 group/participants">
+                  <div className="static flex items-center flex-shrink-0 group/participants">
                     {conversation.contacts
                       .slice(0, 3)
                       .map((contact: Contact | string, index) => (
