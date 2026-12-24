@@ -1,4 +1,9 @@
-import { Dialog, Transition } from '@headlessui/react'
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogPanel,
+  Transition,
+} from '@headlessui/react'
 import React, { Fragment, ReactNode } from 'react'
 
 interface ModalProps {
@@ -33,7 +38,7 @@ const Modal = ({
           leaveFrom="opacity-100"
           leaveTo="opacity-0"
         >
-          <Dialog.Overlay className="fixed inset-0 transition-all bg-black backdrop-filter backdrop-blur-sm bg-opacity-90 focus:outline-none" />
+          <DialogBackdrop className="fixed inset-0 transition-all bg-black/90 focus:outline-none" />
         </Transition.Child>
 
         <Transition.Child
@@ -45,45 +50,26 @@ const Modal = ({
           leaveFrom="translate-y-0 opacity-100 sm:scale-100"
           leaveTo="translate-y-4 opacity-0 sm:translate-y-0 sm:scale-95"
         >
-          <div className="w-full text-left align-bottom transition-all transform bg-gray-900 rounded-lg shadow-xl sm:my-8 sm:align-center sm:max-w-lg">
+          <DialogPanel className="w-full text-left align-bottom transition-all transform bg-black border border-white/15 rounded-[28px] shadow-xl sm:my-8 sm:align-center sm:max-w-lg">
             <div className="p-4 sm:p-6">
-              <div className="flex items-start sm:space-x-6">
-                {icon && (
-                  <div className="hidden sm:block">
-                    <div className="flex items-center justify-center flex-shrink-0 w-12 h-12 mx-auto bg-gray-800 rounded-full sm:mx-0 sm:h-10 sm:w-10">
-                      <svg
-                        className="w-6 h-6 text-gray-500"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        {icon}
-                      </svg>
-                    </div>
-                  </div>
-                )}
+              <div className="min-w-0">
+                <header className="flex items-center">
+                  <Dialog.Title className="flex items-center text-3xl font-bold tracking-tight leading-tight text-white">
+                    {icon && <span className="mr-2 text-gray-400">{icon}</span>}
+                    {title}
+                  </Dialog.Title>
+                </header>
 
-                <div className="flex-1">
-                  <header className="flex items-center">
-                    <Dialog.Title className="flex items-center text-lg font-semibold leading-6 text-gray-200 sm:h-10">
-                      {title}
-                    </Dialog.Title>
-                  </header>
-
-                  <div className="mt-3 text-gray-400">{children}</div>
-                </div>
+                <div className="mt-3 text-gray-400">{children}</div>
               </div>
             </div>
 
             {actions && (
-              <div className="flex flex-row-reverse items-center justify-start p-4 bg-gray-800 rounded-b-lg sm:px-6 sm:py-3">
+              <div className="flex flex-row-reverse items-center justify-start px-4 py-2 border-t border-white/10 sm:px-6 sm:py-3">
                 {actions}
               </div>
             )}
-          </div>
+          </DialogPanel>
         </Transition.Child>
       </Dialog>
     </Transition>

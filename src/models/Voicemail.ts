@@ -21,7 +21,9 @@ export default class Voicemail implements IVoicemail {
     contact: Contact | string,
     datetime: string,
     duration: number,
-    trashed: boolean
+    trashed: boolean,
+    public unread = false,
+    public transcript = ''
   ) {
     this.id = id
     this.contact = contact

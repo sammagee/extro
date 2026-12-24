@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react'
 import { Transition } from '@headlessui/react'
 import clsx from 'clsx'
 import React, { ReactNode, useEffect, useState } from 'react'
@@ -31,25 +32,16 @@ const Details = ({
       >
         <div>{summary}</div>
 
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
+        <ChevronDown
           className={clsx(
             'w-6 h-6 text-gray-500 transform transition-transform ease-in-out duration-250',
             isOpen && 'rotate-180'
           )}
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            d="M19 9l-7 7-7-7"
-          />
-        </svg>
+        />
       </button>
 
       <Transition
+        as="div"
         show={isOpen}
         enter="transition-all duration-250 transform origin-top"
         enterFrom="opacity-0 scale-95"

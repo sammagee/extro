@@ -8,7 +8,7 @@ interface ButtonProps {
   loading?: boolean
   offsetClass?: string
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void
-  variant?: 'primary' | 'secondary'
+  variant?: 'primary' | 'secondary' | 'tertiary'
 }
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -30,8 +30,12 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         disabled || loading ? 'hover:bg-brand-500' : 'hover:bg-brand-400'
       ),
       secondary: clsx(
-        'text-gray-200 focus:ring-2 focus:outline-none focus:ring-gray-700',
-        !(disabled || loading) && 'hover:bg-gray-700'
+        'border-2 border-neutral-700 bg-transparent text-gray-200 focus:ring-2 focus:outline-none focus:ring-neutral-400',
+        !(disabled || loading) && 'hover:border-neutral-500 hover:text-white'
+      ),
+      tertiary: clsx(
+        'bg-transparent text-gray-300 focus:ring-2 focus:outline-none focus:ring-neutral-400',
+        !(disabled || loading) && 'hover:bg-white/10 hover:text-white'
       ),
     }[variant]
 

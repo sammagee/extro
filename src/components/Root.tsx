@@ -1,9 +1,18 @@
+import {
+  nativeFolder,
+  selectedFolder,
+  type BackupFolder,
+} from '../db/BackupFolder'
+import { hasNativePicker } from '../utils/support'
+import { List } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
-import { SqlJsStatic } from 'sql.js'
+import { Sqlite3Static } from '@sqlite.org/sqlite-wasm'
 import BackupContext from '../contexts/BackupContext'
 import ContactsContext from '../contexts/ContactsContext'
 import DatabaseFactory from '../db/DatabaseFactory'
-import SQL from '../db/SQL'
+import { inventory, type Library } from '../repositories/Library'
+import LibraryBrowser from './LibraryBrowser'
+import initSQLite from '../db/SQL'
 import ContactRepository, {
   ContactEntries,
 } from '../repositories/ContactRepository'
@@ -23,16 +32,17 @@ enum Step {
 }
 
 const Root = () => {
-  const [sql, setSql] = useState<SqlJsStatic | null>(null)
-  const [backupFolder, setBackupFolder] =
-    useState<FileSystemDirectoryHandle | null>(null)
+  const [sql, setSql] = useState<Sqlite3Static | null>(null)
+  const [backupFolder, setBackupFolder] = useState<BackupFolder | null>(null)
+  const [library, setLibrary] = useState<Library>()
   const [contacts, setContacts] = useState<ContactEntries | null>(null)
-  const [loadingContacts, setLoadingContacts] = useState<boolean>(false)
+  const [loadingBackup, setLoadingBackup] = useState<boolean>(false)
   const [step, setStep] = useState<Step>(Step.Backup)
   const backupBtn = useRef<HTMLButtonElement>(null)
   const locateBtn = useRef<HTMLButtonElement>(null)
+  const folderInput = useRef<HTMLInputElement>(null)
   const openBtn = useRef<HTMLButtonElement>(null)
-  const conversationsBtn = useRef<HTMLButtonElement>(null)
+  const choices = useRef<HTMLDivElement>(null)
   const voicemailsBtn = useRef<HTMLButtonElement>(null)
 
   const locate = () => {
@@ -53,47 +63,63 @@ const Root = () => {
     }, 100)
   }
 
-  const view = async () => {
-    await showDirectoryPicker()
+  const view = async (files?: FileList) => {
+    if (!sql || loadingBackup) return
+    if (!files && !hasNativePicker()) {
+      folderInput.current?.click()
+      return
+    }
+    try {
+      const source = files ?? (await window.showDirectoryPicker())
+      // Unmount the previous lists and close their databases before switching.
+      setContacts(null)
+      setLoadingBackup(true)
+      setBackupFolder(null)
+      setLibrary(undefined)
+      const folder =
+        source instanceof FileList
+          ? await selectedFolder(source)
+          : nativeFolder(source)
+      const nextLibrary = await inventory(sql, folder)
+      let nextContacts: ContactEntries = {}
+      try {
+        const db = await DatabaseFactory.create(sql, folder, 'AddressBook')
+        try {
+          nextContacts = await new ContactRepository(db).getAll()
+        } finally {
+          db.close()
+        }
+      } catch {
+        // Contacts only provide display names for calls and messages.
+      }
+      setLibrary(nextLibrary)
+      setBackupFolder(folder)
+      setContacts(nextContacts)
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) {
+        setStep(Step.Open)
+        window.alert(
+          'Could not read the backup index. Choose an unencrypted iPhone backup folder.'
+        )
+      }
+      return
+    } finally {
+      setLoadingBackup(false)
+    }
     setStep(Step.View)
     setTimeout(() => {
-      if (!conversationsBtn.current) return
-      scrollTo(conversationsBtn.current)
-      conversationsBtn.current.focus()
+      const first = choices.current?.querySelector('button')
+      if (first) {
+        scrollTo(first)
+        first.focus()
+      } else choices.current?.scrollIntoView()
     }, 100)
   }
-
-  const showDirectoryPicker = async () => {
-    if (typeof window === 'undefined') return
-    try {
-      setBackupFolder(await window.showDirectoryPicker())
-    } catch (e) {
-      console.log(e)
-    }
-  }
-
-  useEffect(() => {
-    if (sql && backupFolder) {
-      const loadContacts = async () => {
-        setLoadingContacts(true)
-        const db = await DatabaseFactory.create(
-          sql,
-          backupFolder,
-          'AddressBook'
-        )
-        const contacts = await new ContactRepository(db).getAll()
-        setContacts(contacts)
-        setLoadingContacts(false)
-        setStep(Step.View)
-      }
-      loadContacts()
-    }
-  }, [sql, backupFolder])
 
   useEffect(() => backupBtn.current?.focus(), [backupBtn])
 
   useEffect(() => {
-    SQL.getInstance().then((instance) => setSql(instance))
+    initSQLite().then((instance) => setSql(instance))
   }, [])
 
   return (
@@ -105,9 +131,17 @@ const Root = () => {
           </p>
 
           <Info type="note">
-            Please note that the given steps are currently only written for use
-            on a Mac. Updated steps for Windows and Linux may be provided at a
-            future date.
+            These steps use Finder on a Mac. If you already have an unencrypted
+            backup, you can open its folder directly in step 3. On iPhone or
+            iPad, make the folder available in Files first (iOS or iPadOS 18.4
+            or later).
+            <button
+              className="block mt-2 underline"
+              disabled={loadingBackup}
+              onClick={open}
+            >
+              Go to Open Backup Folder
+            </button>
           </Info>
 
           <ol>
@@ -152,13 +186,7 @@ const Root = () => {
                 <Info>
                   You will be able to find the most recent backup by changing
                   your Finder display mode to&nbsp;&nbsp;
-                  <svg
-                    viewBox="0 0 100 72"
-                    fill="currentColor"
-                    className="relative inline-block w-3 h-3 -mt-0.5 text-gray-400"
-                  >
-                    <path d="M6.803 12.406c3.418 0 6.153-2.734 6.153-6.103A6.127 6.127 0 006.803.15 6.127 6.127 0 00.651 6.303c0 3.369 2.734 6.103 6.152 6.103zm21.582-2.197h66.7c2.197 0 3.955-1.709 3.955-3.906 0-2.246-1.758-3.955-3.955-3.955h-66.7c-2.246 0-3.955 1.709-3.955 3.955 0 2.197 1.71 3.906 3.955 3.906zM6.803 41.947a6.127 6.127 0 006.153-6.152 6.127 6.127 0 00-6.153-6.152 6.127 6.127 0 00-6.152 6.152 6.127 6.127 0 006.152 6.152zm21.582-2.197h66.7a3.939 3.939 0 003.955-3.955c0-2.197-1.758-3.906-3.955-3.906h-66.7c-2.246 0-3.955 1.709-3.955 3.906s1.71 3.955 3.955 3.955zM6.803 71.488c3.418 0 6.153-2.783 6.153-6.152a6.127 6.127 0 00-6.153-6.152 6.127 6.127 0 00-6.152 6.152c0 3.37 2.734 6.152 6.152 6.152zm21.582-2.246h66.7c2.197 0 3.955-1.709 3.955-3.906 0-2.246-1.758-3.955-3.955-3.955h-66.7c-2.246 0-3.955 1.709-3.955 3.955 0 2.197 1.71 3.906 3.955 3.906z" />
-                  </svg>
+                  <List className="relative inline-block w-3 h-3 -mt-0.5 text-gray-400" />
                   . It will be the most recently modified folder.
                 </Info>
 
@@ -174,31 +202,41 @@ const Root = () => {
                 open={step === Step.Open}
               >
                 <p className="!mt-2 text-base">
-                  Click the button below and navigate to and select the folder
-                  you just moved (e.g.{' '}
+                  Select the folder containing <code>Manifest.db</code> (e.g.{' '}
                   <code>Downloads/00000000-0000000000000000</code>).
                 </p>
 
-                <Info type="note">
-                  This will currently only work in the latest versions of{' '}
-                  <a
-                    className="focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    href="https://www.google.com/chrome/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Google Chrome
-                  </a>
-                </Info>
+                {!hasNativePicker() && (
+                  <Info type="note">
+                    Your browser may ask to upload the folder. Extro reads the
+                    files locally on this device. Large folders can take a
+                    moment to open.
+                  </Info>
+                )}
+
+                <input
+                  hidden
+                  ref={folderInput}
+                  type="file"
+                  webkitdirectory=""
+                  multiple
+                  onChange={(event) => {
+                    const files = event.currentTarget.files
+                    if (files?.length) void view(files)
+                  }}
+                  onClick={(event) => {
+                    event.currentTarget.value = ''
+                  }}
+                />
 
                 <Button
                   ref={openBtn}
                   className="w-full mt-6"
-                  disabled={loadingContacts}
-                  loading={loadingContacts}
-                  onClick={view}
+                  disabled={!sql || loadingBackup}
+                  loading={loadingBackup}
+                  onClick={() => view()}
                 >
-                  {loadingContacts && (
+                  {loadingBackup && (
                     <span className="flex-shrink-0 inline-block w-5" />
                   )}
 
@@ -206,26 +244,39 @@ const Root = () => {
                     Open Backup Folder
                   </span>
 
-                  {loadingContacts && (
-                    <LoadingIndicator color="text-brand-100" />
-                  )}
+                  {loadingBackup && <LoadingIndicator color="text-brand-100" />}
                 </Button>
               </Details>
             </li>
             <li>
               <Details
                 summary="Choose what you would like to export"
-                disabled={
-                  [Step.Backup, Step.Locate, Step.Open].includes(step) ||
-                  !parent
-                }
+                disabled={!backupFolder}
                 open={step === Step.View}
               >
-                <div className="grid grid-cols-2 gap-3">
-                  <Conversations ref={conversationsBtn} />
-
-                  <Voicemails ref={voicemailsBtn} />
-                </div>
+                {contacts && library && backupFolder && sql && (
+                  <div ref={choices}>
+                    <div className="mt-5 overflow-hidden rounded-xl bg-gray-800 divide-y divide-gray-700 empty:hidden">
+                      {library.messages && <Conversations />}
+                      {library.voicemail && <Voicemails ref={voicemailsBtn} />}
+                      <LibraryBrowser
+                        library={library}
+                        folder={backupFolder}
+                        sql={sql}
+                      />
+                    </div>
+                    <p className="text-sm text-gray-400">
+                      {!library.messages &&
+                        !library.voicemail &&
+                        !library.photos.length &&
+                        !library.files.length &&
+                        !library.notes &&
+                        'No supported items found. '}
+                      Only items listed in this backup appear here.
+                      iCloud-synced content may be missing.
+                    </p>
+                  </div>
+                )}
               </Details>
             </li>
           </ol>

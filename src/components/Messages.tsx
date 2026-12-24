@@ -1,281 +1,216 @@
+import ScrollArea from './ScrollArea'
 import clsx from 'clsx'
 import dayjs from 'dayjs'
-import uniqueId from 'lodash/uniqueId'
-import React, { useContext, useEffect, useRef, useState } from 'react'
-import BackupContext, { IBackupContext } from '../contexts/BackupContext'
-import ContactsContext from '../contexts/ContactsContext'
+import {
+  memo,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
+
 import PreferencesContext, {
-  IPreferencesContext,
   VisibilityMode,
 } from '../contexts/PreferencesContext'
-import DatabaseFactory from '../db/DatabaseFactory'
 import Contact from '../models/Contact'
-import Conversation from '../models/Conversation'
 import Message from '../models/Message'
-import { ContactEntries } from '../repositories/ContactRepository'
 import MessageRepository from '../repositories/MessageRepository'
 import Avatar from './Avatar'
-import LoadingIndicator from './icons/LoadingIndicator'
-import Tooltip from './Tooltip'
 
-interface MessagesProps {
-  conversation?: Conversation
-}
+type ObservePage = (
+  element: HTMLDivElement,
+  resize: (height?: number) => void
+) => () => void
 
-const Messages = ({ conversation }: MessagesProps) => {
-  const { visibilityMode } = useContext<IPreferencesContext>(PreferencesContext)
-  const { sql, backupFolder } = useContext<IBackupContext>(BackupContext)
-  const contacts = useContext<ContactEntries | null>(ContactsContext)
-  const [loading, setLoading] = useState<boolean>(false)
-  const [messages, setMessages] = useState<Message[]>([])
-  const [loadingPage, setLoadingPage] = useState<boolean>(false)
-  const [page, setPage] = useState<number>(0)
-  const [end, setEnd] = useState<boolean>(false)
+export default function Messages({
+  repository,
+}: {
+  repository: MessageRepository
+}) {
   const container = useRef<HTMLDivElement>(null)
-  const loader = useRef<HTMLButtonElement>(null)
-
-  const load = async () => {
-    if (!sql || !backupFolder || !contacts || !conversation) return
-    setLoadingPage(true)
-    const db = await DatabaseFactory.create(sql, backupFolder, 'SMS')
-    const messages = await (
-      await new MessageRepository(db, contacts, conversation).getAll(page)
-    ).reverse()
-    if (!messages.length) {
-      setEnd(true)
-      return
+  // Share one observer across the thread, including offscreen spacers.
+  const visibility = useRef<IntersectionObserver | null>(null)
+  const resizePages = useRef(new Map<Element, (height?: number) => void>())
+  const observePage = useCallback<ObservePage>((element, resize) => {
+    const callbacks = resizePages.current
+    const observer = (visibility.current ??= new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          callbacks.get(entry.target)?.(
+            entry.isIntersecting ? undefined : entry.boundingClientRect.height
+          )
+        }
+      },
+      { root: container.current, rootMargin: '800px 0px 360px' }
+    ))
+    callbacks.set(element, resize)
+    observer.observe(element)
+    return () => {
+      callbacks.delete(element)
+      observer.unobserve(element)
     }
-    setMessages((currentMessages) => [...messages, ...currentMessages])
-    setLoadingPage(false)
-  }
+  }, [])
 
-  // Reset messages if there is no conversation, load messages if there is
-  useEffect(() => {
-    if (!conversation) {
-      setEnd(false)
-      setPage(0)
-      setMessages([])
+  const previousHeight = useRef(0)
+  const pageObserver = useRef<IntersectionObserver | null>(null)
+  const sentinel = useRef<HTMLDivElement>(null)
+  const [pages, setPages] = useState<Message[][]>([])
 
-      return
+  useLayoutEffect(() => {
+    // Keep each prepend small enough to fit between high-refresh frames.
+    previousHeight.current = 0
+    const cursor = repository.pages(5)
+    const first = cursor.next().value
+    setPages(first ? [first.reverse()] : [])
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        const older = cursor.next().value
+        if (!older) {
+          observer.disconnect()
+          return
+        }
+        observer.disconnect()
+        previousHeight.current = container.current!.scrollHeight
+        older.reverse()
+        setPages((current) => [older, ...current])
+      },
+      { root: container.current, rootMargin: '720px 0px 0px' }
+    )
+    pageObserver.current = observer
+    return () => {
+      pageObserver.current = null
+      observer.disconnect()
+      cursor.return()
     }
+  }, [repository])
 
-    const loadMessages = async () => {
-      setLoading(true)
-      await load()
-      setLoading(false)
-      if (container.current)
-        container.current.scrollTop = container.current.scrollHeight
+  useLayoutEffect(() => {
+    const viewport = container.current
+    if (!viewport || !pages.length) return
+    if (pages.length === 1) {
+      viewport.focus({ preventScroll: true })
+      viewport.scrollTop = viewport.scrollHeight
+    } else {
+      // Compensate for the new rows before paint. Reverse flex scrolling
+      // can also move the wheel animation target when the origin shifts.
+      viewport.scrollTop += viewport.scrollHeight - previousHeight.current
     }
-    loadMessages()
-  }, [conversation])
-
-  // Scroll to bottom of messages container
-  useEffect(() => {
-    const loadMore = async () => {
-      if (!container.current || !conversation) return
-      const currentScrollHeight = container.current.scrollHeight
-      await load()
-      container.current.scrollTop =
-        container.current.scrollHeight - currentScrollHeight
-    }
-
-    if (page > 0) loadMore()
-  }, [page])
-
-  // Load next page of messages when user scrolls to loader
-  useEffect(() => {
-    if (loading || !container.current || !loader.current) return
-
-    container.current.scrollTop = container.current.scrollHeight
-
-    const handleObserver = (entities: IntersectionObserverEntry[]) =>
-      entities[0].isIntersecting && setPage((prevPage) => prevPage + 1)
-
-    const observer = new IntersectionObserver(handleObserver, {
-      root: container.current,
-      rootMargin: '128px',
-      threshold: 0.25,
-    })
-
-    observer.observe(loader.current)
-  }, [loading])
+    // A short page can leave the sentinel inside the prefetch margin.
+    pageObserver.current?.observe(sentinel.current!)
+  }, [pages])
 
   return (
-    <>
-      {!loading && (
-        <div
-          id="messagesContainer"
-          ref={container}
-          className="mt-3 overflow-y-auto max-h-48 shadow-scroll overscroll-contain"
-        >
-          {!end ? (
-            <button
-              ref={loader}
-              className={clsx(
-                'select-none flex items-center justify-center w-10 h-10 mx-auto mt-3 transition-colors duration-200 ease-in-out bg-gray-800 rounded-full shadow-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-gray-900 focus:ring-offset-2 focus:bg-gray-700',
-                loadingPage
-                  ? 'opacity-50 cursor-not-allowed'
-                  : 'hover:bg-gray-700'
-              )}
-              disabled={loadingPage}
-              onClick={() => setPage((page) => page + 1)}
-            >
-              {!loadingPage ? (
-                <svg
-                  className="w-4 h-4 text-gray-500"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M5 10l7-7m0 0l7 7m-7-7v18"
-                  />
-                </svg>
-              ) : (
-                <LoadingIndicator size="w-4 h-4" />
-              )}
-            </button>
-          ) : (
-            <p className="py-4 mx-auto text-xs text-center text-gray-600">
-              End of Messages
-            </p>
-          )}
-
-          <div id="messages">
-            {messages.map((message, index) => (
-              <div
-                className={clsx(
-                  'max-w-xs flex items-end',
-                  message.fromMe && 'ml-auto justify-end',
-                  !message.isFirst(index) &&
-                    !message.isFromSameContact(messages[index - 1])
-                    ? 'mt-2'
-                    : 'mt-px'
-                )}
-                key={uniqueId('message')}
-              >
-                {((!message.isLast(index, messages.length) &&
-                  !message.isFirst(index) &&
-                  !message.fromMe &&
-                  !message.isFromSameContact(messages[index + 1]) &&
-                  message.isFromSameContact(messages[index - 1])) ||
-                  (!message.isLast(index, messages.length) &&
-                    !message.isFirst(index) &&
-                    !message.fromMe &&
-                    !message.isFromSameContact(messages[index - 1]) &&
-                    !message.isFromSameContact(messages[index + 1])) ||
-                  (message.isFirst(index) &&
-                    !message.fromMe &&
-                    !message.isFromSameContact(messages[index + 1])) ||
-                  (message.isLast(index, messages.length) &&
-                    !message.fromMe &&
-                    !message.isFromSameContact(messages[index - 1]))) && (
-                  <Avatar contact={message.contact} size="w-8 h-8" />
-                )}
-
-                <div
-                  className={clsx(
-                    !(
-                      (!message.isLast(index, messages.length) &&
-                        !message.isFirst(index) &&
-                        !message.fromMe &&
-                        !message.isFromSameContact(messages[index + 1]) &&
-                        message.isFromSameContact(messages[index - 1])) ||
-                      (!message.isLast(index, messages.length) &&
-                        !message.isFirst(index) &&
-                        !message.fromMe &&
-                        !message.isFromSameContact(messages[index - 1]) &&
-                        !message.isFromSameContact(messages[index + 1])) ||
-                      (message.isFirst(index) &&
-                        !message.fromMe &&
-                        !message.isFromSameContact(messages[index + 1])) ||
-                      (message.isLast(index, messages.length) &&
-                        !message.fromMe &&
-                        !message.isFromSameContact(messages[index - 1]))
-                    )
-                      ? 'ml-10'
-                      : 'ml-2',
-                    message.fromMe && 'text-right'
-                  )}
-                >
-                  {((!message.isFirst(index) &&
-                    !message.fromMe &&
-                    !message.isFromSameContact(messages[index - 1])) ||
-                    (message.isFirst(index) && !message.fromMe)) && (
-                    <span className="ml-3 text-xs text-gray-400">
-                      <span
-                        className={clsx(
-                          visibilityMode === VisibilityMode.Hidden && 'blur-sm'
-                        )}
-                      >
-                        {message.contact instanceof Contact
-                          ? message.contact.getFullName()
-                          : message.contact}
-                      </span>
-                      <span className="text-gray-500">
-                        {' '}
-                        &middot;{' '}
-                        <Tooltip content={message.datetime} placement="right">
-                          <span>{dayjs(message.datetime).fromNow()}</span>
-                        </Tooltip>
-                      </span>
-                    </span>
-                  )}
-
-                  {((!message.isFirst(index) &&
-                    message.fromMe &&
-                    !message.isFromSameContact(messages[index - 1])) ||
-                    (message.isFirst(index) && message.fromMe)) && (
-                    <span className="mr-3 text-xs text-gray-400">
-                      <span className="text-gray-500">
-                        <Tooltip content={message.datetime} placement="left">
-                          <span>{dayjs(message.datetime).fromNow()}</span>
-                        </Tooltip>{' '}
-                        &middot;{' '}
-                      </span>
-                      Me
-                    </span>
-                  )}
-
-                  <div
-                    className={clsx(
-                      'py-1 px-3 rounded-2xl max-w-max',
-                      message.fromMe
-                        ? message.service === 'SMS'
-                          ? 'bg-green-500 text-green-100'
-                          : 'bg-blue-500 text-blue-100'
-                        : 'bg-gray-700 text-gray-300',
-                      message.fromMe && 'ml-auto'
-                    )}
-                  >
-                    <p
-                      className={clsx(
-                        'text-left break-word',
-                        visibilityMode === VisibilityMode.Hidden && 'blur-sm'
-                      )}
-                    >
-                      {message.text}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {loading && (
-        <div className="flex items-center justify-center h-48 p-12">
-          <LoadingIndicator />
-        </div>
-      )}
-    </>
+    <ScrollArea
+      id="messages"
+      ref={container}
+      tabIndex={0}
+      className="mt-4 [overflow-anchor:none]"
+      style={{ maxHeight: 'min(48vh, 28rem)' }}
+    >
+      <div ref={sentinel} className="h-px" />
+      {pages.map((page, i) => (
+        <MessagePage
+          key={page[0].id}
+          observePage={observePage}
+          messages={page}
+          previousMessage={pages[i - 1]?.at(-1)}
+          nextMessage={pages[i + 1]?.[0]}
+        />
+      ))}
+    </ScrollArea>
   )
 }
 
-Messages.displayName = 'Messages'
+const MessagePage = memo(function MessagePage({
+  observePage,
+  messages,
+  previousMessage,
+  nextMessage,
+}: {
+  observePage: ObservePage
+  messages: Message[]
+  previousMessage?: Message
+  nextMessage?: Message
+}) {
+  const { visibilityMode } = useContext(PreferencesContext)
+  const hidden = visibilityMode === VisibilityMode.Hidden
+  const page = useRef<HTMLDivElement>(null)
+  const [spacerHeight, setSpacerHeight] = useState<number>()
 
-export default Messages
+  useLayoutEffect(
+    () => observePage(page.current!, setSpacerHeight),
+    [observePage]
+  )
+
+  return (
+    <div
+      ref={page}
+      data-page={messages[0].id}
+      style={{ height: spacerHeight, contain: 'layout style' }}
+    >
+      {spacerHeight === undefined &&
+        messages.map((message, offset) => {
+          const previous = messages[offset - 1] ?? previousMessage
+          const next = messages[offset + 1] ?? nextMessage
+          const startsGroup = !previous || !message.isFromSameContact(previous)
+          const endsGroup = !next || !message.isFromSameContact(next)
+          const sender =
+            message.contact instanceof Contact
+              ? message.contact.getFullName()
+              : message.contact
+          return (
+            <div
+              key={message.id}
+              data-message={message.id}
+              className={clsx(
+                'flex items-end gap-2 pb-1',
+                startsGroup && 'pt-3',
+                message.fromMe && 'justify-end'
+              )}
+            >
+              {!message.fromMe && (
+                <div className="w-8 shrink-0">
+                  {endsGroup && (
+                    <Avatar
+                      contact={message.contact}
+                      size="size-8"
+                      disableTooltip
+                    />
+                  )}
+                </div>
+              )}
+              <div
+                className={clsx(
+                  'max-w-[80%] [overflow-wrap:anywhere]',
+                  message.fromMe && 'text-right'
+                )}
+              >
+                {startsGroup && (
+                  <div className="px-3 pb-1 text-xs text-gray-400">
+                    <span className={clsx(hidden && 'blur-sm')}>{sender}</span>{' '}
+                    ·{' '}
+                    <time title={message.datetime}>
+                      {dayjs(message.datetime).fromNow()}
+                    </time>
+                  </div>
+                )}
+                <p
+                  className={clsx(
+                    'message-bubble text-left whitespace-pre-wrap text-white',
+                    endsGroup && 'has-tail',
+                    message.fromMe && 'sent',
+                    hidden && 'blur-sm',
+                    message.fromMe && message.service === 'SMS' && 'sms'
+                  )}
+                >
+                  {message.text || '[No text]'}
+                </p>
+              </div>
+            </div>
+          )
+        })}
+    </div>
+  )
+})

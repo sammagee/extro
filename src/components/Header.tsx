@@ -23,10 +23,8 @@ const Header = () => {
       </header>
 
       <h2 className="mt-6 text-2xl font-bold text-brand-200">
-        View and save your backed up{' '}
-        <span className="text-brand-500">conversations</span> and{' '}
-        <span className="text-brand-500">voicemails</span> without having to
-        download a thing
+        View and save your <span className="text-brand-500">iPhone backup</span>{' '}
+        directly in your browser
       </h2>
     </>
   )

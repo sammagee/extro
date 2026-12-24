@@ -1,6 +1,8 @@
+import { addressBook } from '../db/schema'
+import { queryBuilder } from '../db/SQL'
 import { findPhoneNumbersInText } from 'libphonenumber-js'
 import isEmpty from 'lodash/isEmpty'
-import { Database as SqlJsDatabase } from 'sql.js'
+import type { Database as BackupDatabase } from '../db/SQL'
 import Contact from '../models/Contact'
 import { Repository } from './Repository'
 
@@ -8,24 +10,16 @@ export type ContactEntries = Record<string, Contact>
 
 class ContactRepository implements Repository<ContactEntries> {
   private contacts: ContactEntries = {}
-  private db: SqlJsDatabase
+  private db: BackupDatabase
 
-  constructor(db: SqlJsDatabase) {
+  constructor(db: BackupDatabase) {
     this.db = db
   }
 
   public async getAll(): Promise<ContactEntries> {
     if (!isEmpty(this.contacts)) return this.contacts
 
-    const query = `
-      SELECT
-        c16Phone as phoneNum,
-        c0First as firstName,
-        c1Last as lastName
-      FROM ABPersonFullTextSearch_content
-    `
-    const results = this.db.exec(query)?.[0]?.values
-
+    const results = this.db.all(queryBuilder.select().from(addressBook))
     results.forEach((result) => {
       if (result[0]) {
         const phoneNums = findPhoneNumbersInText(result?.[0].toString())

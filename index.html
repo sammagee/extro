@@ -1,29 +1,29 @@
 <!DOCTYPE html>
 <html lang="en" class="font-sans antialiased">
   <head>
-    <title>Extro</title>
+    <title>Extro — Browse and save your iPhone backup</title>
 
     <meta charset="UTF-8" />
     <meta name="author" content="Sam Magee" />
     <meta name="copyright" content="Sam Magee" />
     <meta name="keywords" content="extro, recover, backup, ios, conversations, messages, voicemails" />
-    <meta name="viewport" content="initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="theme-color" content="#131315" />
 
-    <meta name="description" content="View and save your backed up conversations and voicemails without having to download a thing" />
+    <meta name="description" content="Browse messages, photos, files, notes and voicemails from a local iPhone backup in your browser." />
 
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://extro.app" />
     <meta property="og:site_name" content="Extro" />
     <meta property="og:title" content="Extro" />
-    <meta property="og:description" content="View and save your backed up conversations and voicemails without having to download a thing" />
+    <meta property="og:description" content="Browse messages, photos, files, notes and voicemails from a local iPhone backup in your browser." />
     <meta property="og:image" content="https://extro.app/pwa/images/social/social-card.jpg" />
     
     <meta property="twitter:card" content="summary_large_image" />
     <meta property="twitter:url" content="https://extro.app" />
     <meta property="twitter:title" content="Extro" />
-    <meta property="twitter:description" content="View and save your backed up conversations and voicemails without having to download a thing" />
+    <meta property="twitter:description" content="Browse messages, photos, files, notes and voicemails from a local iPhone backup in your browser." />
     <meta property="twitter:image" content="https://extro.app/pwa/images/social/social-card.jpg" />
 
     <link rel="icon" type="image/png" href="/src/assets/favicon.png" />
@@ -56,9 +56,80 @@
     <link rel="apple-touch-startup-image" href="/pwa/images/apple-splash-1334-750.jpg" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)" />
     <link rel="apple-touch-startup-image" href="/pwa/images/apple-splash-640-1136.jpg" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
     <link rel="apple-touch-startup-image" href="/pwa/images/apple-splash-1136-640.jpg" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)" />
+    <link rel="stylesheet" href="/src/css/landing.css" />
   </head>
-  <body class="bg-gray-900">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="/src/assets/favicon.png" width="44" height="44" alt="" />
+        Extro
+      </div>
+      <a href="https://github.com/sammagee/extro">
+        GitHub
+        {{ArrowUpRight}}
+      </a>
+    </header>
+
+    <main>
+      <h1>Your iPhone backup,<br /><span>in your browser.</span></h1>
+      <p>Browse and save the things you care about from a local, unencrypted backup.</p>
+      <a class="start" href="/app/">
+        Open Extro
+        {{ArrowRight}}
+      </a>
+    </main>
+
+    <section aria-label="Explore capabilities">
+      <article class="messages">
+        <h2>{{MessageCircleMore}} Messages</h2>
+        <span class="scene" aria-hidden="true">
+          <span class="incoming">Made it to the lake?</span>
+          <span class="outgoing">Just in time for sunset.</span>
+          <span class="incoming">Save me a spot!</span>
+        </span>
+      </article>
+      <article class="photos">
+        <h2>{{Images}} Photos</h2>
+        <span class="scene" aria-hidden="true">
+          <span><img src="/src/assets/lake.webp" alt="" /></span>
+          <span><img src="/src/assets/forest.webp" alt="" /></span>
+          <span><img src="/src/assets/peak.webp" alt="" /></span>
+          <span><img src="/src/assets/shore.webp" alt="" /></span>
+          <span><img src="/src/assets/sunset.webp" alt="" /></span>
+        </span>
+      </article>
+      <article class="files">
+        <h2>{{Folder}} Files</h2>
+        <span class="scene" aria-hidden="true">
+          <span class="file-row">{{Folder}} Cabin weekend {{ChevronRight}}</span>
+          <span class="file-row">{{FileText}} Trail map.pdf <small>2.4 MB</small></span>
+          <span class="file-row">{{FileImage}} Sunset.heic <small>1.8 MB</small></span>
+        </span>
+      </article>
+      <article class="notes">
+        <h2>{{StickyNote}} Notes</h2>
+        <span class="scene" aria-hidden="true">
+          <span class="paper">
+            <strong>Cabin weekend</strong>
+            <span>{{CircleCheck}} Pack camera</span>
+            <span>{{Circle}} Buy coffee</span>
+          </span>
+        </span>
+      </article>
+      <article class="voicemail">
+        <h2>{{Voicemail}} Voicemail</h2>
+        <span class="scene" aria-hidden="true">
+          <span class="wave"><i style="--height:11%"></i><i style="--height:21%"></i><i style="--height:14%"></i><i style="--height:41%"></i><i style="--height:74%"></i><i style="--height:49%"></i><i style="--height:68%"></i><i style="--height:29%"></i><i style="--height:36%"></i><i style="--height:13%"></i><i style="--height:22%"></i><i style="--height:52%"></i><i style="--height:92%"></i><i style="--height:64%"></i><i style="--height:35%"></i><i style="--height:77%"></i><i style="--height:44%"></i><i style="--height:27%"></i><i style="--height:46%"></i><i style="--height:58%"></i><i style="--height:30%"></i><i style="--height:21%"></i><i style="--height:10%"></i><i style="--height:17%"></i><i style="--height:29%"></i><i style="--height:69%"></i><i style="--height:87%"></i><i style="--height:55%"></i><i style="--height:68%"></i><i style="--height:33%"></i><i style="--height:48%"></i><i style="--height:18%"></i><i style="--height:32%"></i><i style="--height:24%"></i><i style="--height:11%"></i></span>
+        </span>
+      </article>
+    </section>
+
+    <footer>
+      <span>
+        {{LockKeyhole}}
+        Your backup stays on your device
+      </span>
+      <a href="https://krafted.dev">Made by Krafted</a>
+    </footer>
   </body>
 </html>

@@ -1,8 +1,10 @@
-@import 'tippy';
+@import "tailwindcss";
+@import "./tippy.css";
+@config "../../tailwind.config.js";
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@layer base {
+  button:enabled { cursor: pointer; }
+}
 
 @layer components {
   * {
@@ -10,18 +12,76 @@
   }
 
   ::selection {
-    @apply bg-black bg-opacity-30;
+    @apply bg-black/30;
   }
 
-  .shadow-scroll {
-    background: 
-      linear-gradient(theme('colors.gray.900') 33%, rgba(0, 0, 0, 0)),
-      linear-gradient(rgba(0, 0, 0, 0), theme('colors.gray.900') 66%) 0 100%,
-      radial-gradient(farthest-side at 50% 0, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0)),
-      radial-gradient(farthest-side at 50% 100%, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0)) 0 100%;
-    background-color: theme('colors.gray.900');
-    background-repeat: no-repeat;
-    background-attachment: local, local, scroll, scroll;
-    background-size: 100% 3rem, 100% 3rem, 100% 1rem, 100% 1rem;
+  .scroll-viewport {
+    will-change: scroll-position;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #71717a transparent;
+    scrollbar-gutter: stable;
+    padding-right: 1rem;
+  }
+
+  .scroll-frame::before,
+  .scroll-frame::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+    left: 0;
+    right: 1rem;
+    height: 1.5rem;
+    opacity: 0;
+    background: linear-gradient(to bottom, #000, transparent);
+  }
+
+  .scroll-frame::before { top: 0; }
+  .scroll-frame::after { bottom: 0; transform: rotate(180deg); }
+  .fade-top::before, .fade-bottom::after { opacity: 1; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-frame::before, .scroll-frame::after { transition: opacity 120ms; }
+  }
+
+  .message-bubble {
+    width: fit-content;
+    max-width: 100%;
+    padding: 0.42em 0.85em;
+    border-radius: 1.35em;
+    line-height: 1.22;
+    background: #26252a;
+  }
+
+  .message-bubble.sent {
+    margin-left: auto;
+    background: #2196ff;
+  }
+
+  .message-bubble.sms { background: #248a3d; }
+
+  .message-bubble.has-tail {
+    /* Align the tail tip with the avatar at the bottom of the flex row. */
+    --tail-depth: 6px;
+    margin-bottom: var(--tail-depth);
+  }
+
+  .message-bubble.has-tail::after {
+    content: '';
+    position: absolute;
+    bottom: calc(-1 * var(--tail-depth));
+    left: 5px;
+    width: 20px;
+    height: 16px;
+    background: inherit;
+    clip-path: path("M 1 0 H 20 C 15 6 11 13 2 16 Q 0 16 2 14 Q 6 9 1 0 Z");
+  }
+
+  .message-bubble.sent.has-tail::after {
+    left: auto;
+    right: 5px;
+    transform: scaleX(-1);
   }
 }

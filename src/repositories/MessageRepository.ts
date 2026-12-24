@@ -1,76 +1,59 @@
+import { attributedBody, messageText } from './messageBody'
+import { sql as querySql } from 'drizzle-orm'
 import parsePhoneNumberFromString from 'libphonenumber-js'
-import { Database as SqlJsDatabase } from 'sql.js'
+import { Database } from '../db/SQL'
 import Data from '../config/data'
-import Conversation from '../models/Conversation'
 import Message, { MessageService } from '../models/Message'
 import parseTimestamp from '../utils/datetime'
-import { ContactEntries } from './ContactRepository'
-import { Repository } from './Repository'
+import type { ContactEntries } from './ContactRepository'
 
-class MessageRepository implements Repository<Message[]> {
-  private messages: Message[] = []
-  private db: SqlJsDatabase
-  private contacts: ContactEntries
-  private conversation: Conversation
-
+export default class MessageRepository {
   constructor(
-    db: SqlJsDatabase,
-    contacts: ContactEntries,
-    conversation: Conversation
-  ) {
-    this.db = db
-    this.contacts = contacts
-    this.conversation = conversation
-  }
+    private db: Database,
+    private contacts: ContactEntries,
+    private chatId: string
+  ) {}
 
-  public async getAll(page: number = 0): Promise<Message[]> {
-    const query = `
-      SELECT
-        message.ROWID,
-        CASE WHEN (message.is_from_me = 1) THEN NULL
-        ELSE handle.id
-        END AS handle_id,
-        ${parseTimestamp('message.date')} AS date,
-        message.is_from_me,
-        message.text,
-        message.service
+  // Keep the sorted cursor between pages so SQLite only sorts the thread once.
+  *pages(pageSize = Data.limit) {
+    const query = querySql`
+      SELECT message.ROWID, (SELECT id FROM handle WHERE ROWID = message.handle_id),
+        ${querySql.raw(parseTimestamp('message.date'))}, message.is_from_me, message.text, message.service, ${attributedBody(this.db)}
       FROM message
-      JOIN chat_message_join
-        ON message.ROWID = chat_message_join.message_id
-      JOIN chat
-        ON chat.ROWID = chat_message_join.chat_id
-      LEFT JOIN handle
-        ON message.handle_id = handle.ROWID
-      WHERE chat.chat_identifier = '${this.conversation.id}'
-      ORDER BY message.date DESC
-      LIMIT ${Data.limit} OFFSET ${Data.limit * page}
+      JOIN chat_message_join ON message.ROWID = chat_message_join.message_id
+      JOIN chat ON chat.ROWID = chat_message_join.chat_id
+      WHERE chat.chat_identifier = ${this.chatId}
+      ORDER BY message.date DESC, message.ROWID DESC
     `
-    const messagesTemp = this.db.exec(query)?.[0]?.values
-
-    if (!messagesTemp) return []
-
-    this.messages = await Promise.all(
-      messagesTemp.map(async (message) => {
-        const index = parsePhoneNumberFromString(
-          message[1]?.toString() || ''
-        )?.number.toString()
-        const contact = index
-          ? this.contacts[index] || (message[1] as string)
-          : (message[1] as string)
-
-        return new Message(
-          message[0]?.toString() || '',
+    const senders = new Map<string, Message['contact']>()
+    let page: Message[] = []
+    for (const [id, handle, date, fromMe, text, service, body] of this.db.rows(
+      query
+    )) {
+      const sender = fromMe ? 'Me' : String(handle ?? 'Unknown')
+      let contact = senders.get(sender)
+      if (contact === undefined) {
+        const number = fromMe
+          ? undefined
+          : parsePhoneNumberFromString(sender)?.number
+        contact = number ? (this.contacts[number] ?? sender) : sender
+        senders.set(sender, contact)
+      }
+      page.push(
+        new Message(
+          String(id),
           contact,
-          message[2]?.toString() || '',
-          Boolean(parseInt(message[3]?.toString() || '0')),
-          (message[5]?.toString() || 'SMS') as MessageService,
-          message[4]?.toString() || ''
+          String(date),
+          Boolean(fromMe),
+          service as MessageService,
+          messageText(text, body)
         )
-      })
-    )
-
-    return this.messages
+      )
+      if (page.length === pageSize) {
+        yield page
+        page = []
+      }
+    }
+    if (page.length) yield page
   }
 }
-
-export default MessageRepository

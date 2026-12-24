@@ -1,3 +1,4 @@
+import { TriangleAlert, ExternalLink } from 'lucide-react'
 import React from 'react'
 import ChromeIcon from './icons/ChromeIcon'
 import EdgeIcon from './icons/EdgeIcon'
@@ -7,19 +8,7 @@ const NotSupported = () => {
     <div className="p-6 mt-6 text-gray-400 bg-gray-800 border border-gray-700 rounded-xl">
       <h2 className="flex items-center space-x-4 text-xl font-bold">
         <div className="flex items-center justify-center flex-shrink-0 w-10 h-10 bg-gray-700 rounded-full">
-          <svg
-            className="w-6 h-6 text-gray-400"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-            />
-          </svg>
+          <TriangleAlert className="w-6 h-6 text-gray-400" />
         </div>
 
         <span className="inline-block">
@@ -49,19 +38,7 @@ const NotSupported = () => {
               </span>
             </div>
 
-            <svg
-              className="inline-block w-4 h-4 ml-auto text-gray-500"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-              />
-            </svg>
+            <ExternalLink className="inline-block w-4 h-4 ml-auto text-gray-500" />
           </a>
         </li>
         <li>
@@ -80,19 +57,7 @@ const NotSupported = () => {
               </span>
             </div>
 
-            <svg
-              className="inline-block w-4 h-4 ml-auto text-gray-500"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-              />
-            </svg>
+            <ExternalLink className="inline-block w-4 h-4 ml-auto text-gray-500" />
           </a>
         </li>
       </ul>
