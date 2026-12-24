@@ -138,7 +138,7 @@ const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
         actions={
           <Button
             offsetClass="focus:ring-offset-gray-800"
-            variant="secondary"
+            variant="tertiary"
             onClick={() => setIsOpen(false)}
           >
             Close

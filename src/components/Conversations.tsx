@@ -84,15 +84,16 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
             {selectedConversation && (
               <Button
                 variant="secondary"
+                className="max-sm:px-4"
                 offsetClass="ml-3 focus:ring-offset-gray-800"
                 onClick={downloadMessages}
               >
-                Download Messages
+                Download<span className="hidden sm:inline">&nbsp;Messages</span>
               </Button>
             )}
             <Button
               offsetClass="focus:ring-offset-gray-800"
-              variant="secondary"
+              variant="tertiary"
               onClick={() => setIsOpen(false)}
             >
               Close
