@@ -42,7 +42,7 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
         [item.id]
       )[0].values[0][0]
       if (!(data instanceof Uint8Array)) throw new Error()
-      setContent(decodeNote(data, library.assets))
+      setContent(decodeNote(data, library.assets, database.current!))
     } catch {
       setError('This note format is unavailable.')
     }

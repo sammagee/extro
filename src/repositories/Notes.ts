@@ -28,7 +28,31 @@ function stringField(message: Fields, key: number) {
   return value instanceof Uint8Array ? new TextDecoder().decode(value) : ''
 }
 
-export function decodeNote(data: Uint8Array, assets: Map<string, Entry>) {
+export function decodeNote(
+  data: Uint8Array,
+  assets: Map<string, Entry>,
+  db: Database
+) {
+  const columns = db
+    .exec('PRAGMA table_info(ZICCLOUDSYNCINGOBJECT)')[0]
+    .values.map((row) => row[1])
+  function resolve(identifier: string) {
+    const direct = assets.get(identifier.toLowerCase())
+    if (!identifier || direct || !columns.includes('ZIDENTIFIER'))
+      return { asset: direct, label: '' }
+    const media = columns.includes('ZMEDIA')
+    const row = db.exec(
+      `SELECT ${media ? 'm.ZIDENTIFIER' : 'NULL'}, ${columns.includes('ZALTTEXT') ? 'a.ZALTTEXT' : 'NULL'}
+      FROM ZICCLOUDSYNCINGOBJECT a
+      ${media ? 'LEFT JOIN ZICCLOUDSYNCINGOBJECT m ON a.ZMEDIA=m.Z_PK' : ''}
+      WHERE a.ZIDENTIFIER = ? COLLATE NOCASE LIMIT 1`,
+      [identifier]
+    )[0]?.values[0]
+    return {
+      asset: assets.get(String(row?.[0] || '').toLowerCase()),
+      label: String(row?.[1] || ''),
+    }
+  }
   const document = fields(fields(gunzipSync(data)).get(2)?.[0])
   const note = fields(document.get(3)?.[0])
   const text = stringField(note, 2)
@@ -39,14 +63,16 @@ export function decodeNote(data: Uint8Array, assets: Map<string, Entry>) {
     const style = fields(run.get(2)?.[0])
     const check = fields(style.get(5)?.[0])
     const attachment = fields(run.get(12)?.[0])
-    const asset = assets.get(stringField(attachment, 1).toLowerCase())
+    const { asset, label } = resolve(stringField(attachment, 1))
     const start = offset
     offset += Number(run.get(1)?.[0] ?? 0)
     const weight = Number(run.get(5)?.[0])
     return {
       text: text
         .slice(start, offset)
-        .replaceAll('\ufffc', asset ? '' : '[Attachment unavailable]'),
+        .replaceAll('\ufffc', () =>
+          asset ? '' : label || '[Attachment unavailable]'
+        ),
       bold: weight === 1 || weight === 3 || style.get(1)?.[0] === 0,
       italic: weight === 2 || weight === 3,
       checked:
