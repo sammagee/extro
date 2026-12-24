@@ -46,8 +46,8 @@ const Preferences = () => {
             leaveFrom="opacity-100 scale-100 translate-y-0"
             leaveTo="opacity-0 scale-95 translate-y-1"
           >
-            <Popover.Panel className="absolute z-10 w-[calc(100vw-2rem)] max-w-sm px-2 mb-5 -right-2 bottom-full">
-              <span className="absolute w-4 h-4 transform rotate-45 z-10 bg-gray-800 rounded-sm -bottom-1.5 right-5" />
+            <Popover.Panel className="absolute z-10 w-screen max-w-sm px-8 mb-5 -right-12 bottom-full">
+              <span className="absolute w-4 h-4 transform rotate-45 z-10 bg-gray-800 rounded-sm -bottom-1.5 right-14" />
 
               <div className="overflow-hidden rounded-lg shadow-lg">
                 <div className="p-6 bg-gray-800">

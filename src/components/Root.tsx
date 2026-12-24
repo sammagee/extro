@@ -1,187 +1,240 @@
-import { lazy, Suspense, useState } from 'react'
-import type { SqlJsStatic } from 'sql.js'
+import React, { useEffect, useRef, useState } from 'react'
+import { SqlJsStatic } from 'sql.js'
 import BackupContext from '../contexts/BackupContext'
 import ContactsContext from '../contexts/ContactsContext'
 import DatabaseFactory from '../db/DatabaseFactory'
+import SQL from '../db/SQL'
 import ContactRepository, {
   ContactEntries,
 } from '../repositories/ContactRepository'
-import { isSupported } from '../utils/support'
-import BackupPreview from './BackupPreview'
+import { scrollTo } from '../utils/scroll'
+import Button from './Button'
+import Conversations from './Conversations'
+import Details from './Details'
+import LoadingIndicator from './icons/LoadingIndicator'
+import Info from './Info'
+import Voicemails from './Voicemails'
 
-const Conversations = lazy(() => import('./Conversations'))
-const Voicemails = lazy(() => import('./Voicemails'))
-
-interface Backup {
-  sql: SqlJsStatic
-  backupFolder: FileSystemDirectoryHandle
-  contacts: ContactEntries
+enum Step {
+  Backup,
+  Locate,
+  Open,
+  View,
 }
 
 const Root = () => {
-  const [backup, setBackup] = useState<Backup | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [sql, setSql] = useState<SqlJsStatic | null>(null)
+  const [backupFolder, setBackupFolder] =
+    useState<FileSystemDirectoryHandle | null>(null)
+  const [contacts, setContacts] = useState<ContactEntries | null>(null)
+  const [loadingContacts, setLoadingContacts] = useState<boolean>(false)
+  const [step, setStep] = useState<Step>(Step.Backup)
+  const backupBtn = useRef<HTMLButtonElement>(null)
+  const locateBtn = useRef<HTMLButtonElement>(null)
+  const openBtn = useRef<HTMLButtonElement>(null)
+  const conversationsBtn = useRef<HTMLButtonElement>(null)
+  const voicemailsBtn = useRef<HTMLButtonElement>(null)
 
-  async function openBackup() {
-    setLoading(true)
-    setError('')
+  const locate = () => {
+    setStep(Step.Locate)
+    setTimeout(() => {
+      if (!locateBtn.current) return
+      scrollTo(locateBtn.current)
+      locateBtn.current.focus()
+    }, 100)
+  }
+
+  const open = () => {
+    setStep(Step.Open)
+    setTimeout(() => {
+      if (!openBtn.current) return
+      scrollTo(openBtn.current)
+      openBtn.current.focus()
+    }, 100)
+  }
+
+  const view = async () => {
+    await showDirectoryPicker()
+    setStep(Step.View)
+    setTimeout(() => {
+      if (!conversationsBtn.current) return
+      scrollTo(conversationsBtn.current)
+      conversationsBtn.current.focus()
+    }, 100)
+  }
+
+  const showDirectoryPicker = async () => {
+    if (typeof window === 'undefined') return
     try {
-      const backupFolder = await window.showDirectoryPicker()
-      const { default: SQL } = await import('../db/SQL')
-      const sql = await SQL.getInstance()
-      const db = await DatabaseFactory.create(sql, backupFolder, 'AddressBook')
-      try {
-        const contacts = await new ContactRepository(db).getAll()
-        setBackup({ sql, backupFolder, contacts })
-      } finally {
-        db.close()
-      }
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) {
-        setError(
-          'Couldn’t read this folder. Choose the numbered folder of an unencrypted iPhone backup and allow access.'
-        )
-      }
-    } finally {
-      setLoading(false)
+      setBackupFolder(await window.showDirectoryPicker())
+    } catch (e) {
+      console.log(e)
     }
   }
 
-  return (
-    <main>
-      <div className="grid items-center gap-14 py-14 sm:py-20 lg:grid-cols-[1.05fr_1fr] lg:py-24">
-        <section className="mx-auto max-w-xl">
-          <h1 className="text-[clamp(2.75rem,5.6vw,4.6rem)] leading-[1.06] font-semibold tracking-[-0.055em] text-balance">
-            Revisit your <span className="text-brand-300">iPhone backup.</span>
-          </h1>
-          <p className="mt-6 max-w-md text-lg leading-relaxed text-gray-400">
-            Read old conversations, replay voicemails, and save the ones you
-            want to keep.
-          </p>
-          {backup ? (
-            <BackupContext.Provider value={backup}>
-              <ContactsContext.Provider value={backup.contacts}>
-                <p
-                  role="status"
-                  className="mt-6 truncate text-sm text-brand-300"
-                >
-                  Opened {backup.backupFolder.name}
-                </p>
-                <div className="grid sm:grid-cols-2 sm:gap-3">
-                  <Suspense fallback={<p role="status">Loading viewer…</p>}>
-                    <Conversations />
-                    <Voicemails />
-                  </Suspense>
-                </div>
-                <button
-                  className="mt-5 text-sm underline underline-offset-4"
-                  onClick={() => setBackup(null)}
-                >
-                  Close backup
-                </button>
-              </ContactsContext.Provider>
-            </BackupContext.Provider>
-          ) : isSupported() ? (
-            <>
-              <button
-                className="mt-8 inline-flex items-center gap-3 rounded-xl bg-brand-300 px-6 py-4 font-semibold text-gray-950 transition hover:bg-brand-200 disabled:opacity-60"
-                disabled={loading}
-                onClick={openBackup}
-              >
-                <svg
-                  className="size-5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M3 19V5a1 1 0 0 1 1-1h5l3 3h7a1 1 0 0 1 1 1v3M3 19l3-8h16l-3 9H4a1 1 0 0 1-1-1Z" />
-                </svg>
-                {loading ? 'Opening…' : 'Open backup folder'}
-              </button>
-              {error && (
-                <p role="alert" className="mt-4 max-w-md text-sm text-rose-300">
-                  {error}
-                </p>
-              )}
-            </>
-          ) : (
-            <p className="mt-7 max-w-sm text-brand-200">
-              To open a backup, visit extro.app in{' '}
-              <a className="underline" href="https://www.google.com/chrome/">
-                Chrome
-              </a>{' '}
-              or{' '}
-              <a className="underline" href="https://www.microsoft.com/edge">
-                Edge
-              </a>{' '}
-              on your computer.
-            </p>
-          )}
-          <p className="mt-5 flex items-center gap-2 text-sm text-gray-400">
-            <svg
-              className="size-4 shrink-0"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              aria-hidden="true"
-            >
-              <rect x="5" y="10" width="14" height="11" rx="2" />
-              <path d="M8 10V7a4 4 0 1 1 8 0v3" />
-            </svg>
-            Your backup stays on your device.
-          </p>
-        </section>
-        <BackupPreview />
-      </div>
+  useEffect(() => {
+    if (sql && backupFolder) {
+      const loadContacts = async () => {
+        setLoadingContacts(true)
+        const db = await DatabaseFactory.create(
+          sql,
+          backupFolder,
+          'AddressBook'
+        )
+        const contacts = await new ContactRepository(db).getAll()
+        setContacts(contacts)
+        setLoadingContacts(false)
+        setStep(Step.View)
+      }
+      loadContacts()
+    }
+  }, [sql, backupFolder])
 
-      <section id="guide" className="border-y border-white/10 py-12">
-        <h2 className="text-2xl font-semibold tracking-tight">
-          How it works on Mac
-        </h2>
-        <ol className="mt-8 grid gap-8 md:grid-cols-3">
-          <li>
-            <h3 className="font-medium">
-              <span className="mr-3 font-mono text-brand-300">01</span>Back up
-              your iPhone
-            </h3>
-            <p className="mt-3 leading-relaxed text-gray-400">
-              Connect your iPhone to your Mac. In Finder, select your iPhone and
-              back it up to this Mac. Extro reads unencrypted backups only.
-            </p>
-          </li>
-          <li>
-            <h3 className="font-medium">
-              <span className="mr-3 font-mono text-brand-300">02</span>Find the
-              folder
-            </h3>
-            <p className="mt-3 leading-relaxed text-gray-400">
-              In Finder, press ⇧⌘G and paste the path below. Copy the most
-              recently modified backup folder to Downloads.
-            </p>
-            <code className="mt-3 block text-xs text-brand-200 [overflow-wrap:anywhere]">
-              ~/Library/Application Support/MobileSync/Backup
-            </code>
-          </li>
-          <li>
-            <h3 className="font-medium">
-              <span className="mr-3 font-mono text-brand-300">03</span>Browse
-              and save
-            </h3>
-            <p className="mt-3 leading-relaxed text-gray-400">
-              Choose Open backup folder above and select the copy. Save a
-              conversation as an HTML file or download a voicemail as an AMR
-              audio file.
-            </p>
-          </li>
-        </ol>
-      </section>
-    </main>
+  useEffect(() => backupBtn.current?.focus(), [backupBtn])
+
+  useEffect(() => {
+    SQL.getInstance().then((instance) => setSql(instance))
+  }, [])
+
+  return (
+    <BackupContext.Provider value={{ sql, backupFolder }}>
+      <ContactsContext.Provider value={contacts}>
+        <div className="mt-6 prose prose-xl text-gray-200">
+          <p className="font-semibold">
+            Follow the steps below to access your data:
+          </p>
+
+          <Info type="note">
+            Please note that the given steps are currently only written for use
+            on a Mac. Updated steps for Windows and Linux may be provided at a
+            future date.
+          </Info>
+
+          <ol>
+            <li>
+              <Details
+                summary="Back up your iPhone"
+                open={step === Step.Backup}
+              >
+                <p className="!mt-2 text-base">
+                  Plug your iPhone into your Mac, then open Finder. You should
+                  see your iPhone&apos;s name show up in Finder&apos;s sidebar.
+                  Click that name. Then click the &quot;Back Up&quot; button and
+                  wait for it to finish.
+                </p>
+
+                <Button ref={backupBtn} className="w-full" onClick={locate}>
+                  I&apos;m backed up
+                </Button>
+              </Details>
+            </li>
+            <li>
+              <Details
+                summary="Locate your backup folder"
+                disabled={[Step.Backup].includes(step)}
+                open={step === Step.Locate}
+              >
+                <p className="!mt-2 text-base">
+                  Open Finder and press <code>⌘+shift+g</code> on your keyboard.
+                  In the box that opens, type{' '}
+                  <code>~/Library/Application Support/MobileSync/Backup</code>,
+                  then press <code>enter</code>.
+                </p>
+
+                <p className="text-base">
+                  You should now see a list of folders with names like <br />
+                  <code>00000000-0000000000000000</code>. Locate the folder that
+                  was most recently modified. Move or copy this folder to be
+                  another folder that is more easily accessible (e.g. your{' '}
+                  <code>Downloads</code> folder).
+                </p>
+
+                <Info>
+                  You will be able to find the most recent backup by changing
+                  your Finder display mode to&nbsp;&nbsp;
+                  <svg
+                    viewBox="0 0 100 72"
+                    fill="currentColor"
+                    className="relative inline-block w-3 h-3 -mt-0.5 text-gray-400"
+                  >
+                    <path d="M6.803 12.406c3.418 0 6.153-2.734 6.153-6.103A6.127 6.127 0 006.803.15 6.127 6.127 0 00.651 6.303c0 3.369 2.734 6.103 6.152 6.103zm21.582-2.197h66.7c2.197 0 3.955-1.709 3.955-3.906 0-2.246-1.758-3.955-3.955-3.955h-66.7c-2.246 0-3.955 1.709-3.955 3.955 0 2.197 1.71 3.906 3.955 3.906zM6.803 41.947a6.127 6.127 0 006.153-6.152 6.127 6.127 0 00-6.153-6.152 6.127 6.127 0 00-6.152 6.152 6.127 6.127 0 006.152 6.152zm21.582-2.197h66.7a3.939 3.939 0 003.955-3.955c0-2.197-1.758-3.906-3.955-3.906h-66.7c-2.246 0-3.955 1.709-3.955 3.906s1.71 3.955 3.955 3.955zM6.803 71.488c3.418 0 6.153-2.783 6.153-6.152a6.127 6.127 0 00-6.153-6.152 6.127 6.127 0 00-6.152 6.152c0 3.37 2.734 6.152 6.152 6.152zm21.582-2.246h66.7c2.197 0 3.955-1.709 3.955-3.906 0-2.246-1.758-3.955-3.955-3.955h-66.7c-2.246 0-3.955 1.709-3.955 3.955 0 2.197 1.71 3.906 3.955 3.906z" />
+                  </svg>
+                  . It will be the most recently modified folder.
+                </Info>
+
+                <Button ref={locateBtn} className="w-full mt-6" onClick={open}>
+                  Found It
+                </Button>
+              </Details>
+            </li>
+            <li>
+              <Details
+                summary="Open your backup folder"
+                disabled={[Step.Backup, Step.Locate].includes(step)}
+                open={step === Step.Open}
+              >
+                <p className="!mt-2 text-base">
+                  Click the button below and navigate to and select the folder
+                  you just moved (e.g.{' '}
+                  <code>Downloads/00000000-0000000000000000</code>).
+                </p>
+
+                <Info type="note">
+                  This will currently only work in the latest versions of{' '}
+                  <a
+                    className="focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    href="https://www.google.com/chrome/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Google Chrome
+                  </a>
+                </Info>
+
+                <Button
+                  ref={openBtn}
+                  className="w-full mt-6"
+                  disabled={loadingContacts}
+                  loading={loadingContacts}
+                  onClick={view}
+                >
+                  {loadingContacts && (
+                    <span className="flex-shrink-0 inline-block w-5" />
+                  )}
+
+                  <span className="flex-1 mx-4 text-center">
+                    Open Backup Folder
+                  </span>
+
+                  {loadingContacts && (
+                    <LoadingIndicator color="text-brand-100" />
+                  )}
+                </Button>
+              </Details>
+            </li>
+            <li>
+              <Details
+                summary="Choose what you would like to export"
+                disabled={
+                  [Step.Backup, Step.Locate, Step.Open].includes(step) ||
+                  !parent
+                }
+                open={step === Step.View}
+              >
+                <div className="grid grid-cols-2 gap-3">
+                  <Conversations ref={conversationsBtn} />
+
+                  <Voicemails ref={voicemailsBtn} />
+                </div>
+              </Details>
+            </li>
+          </ol>
+        </div>
+      </ContactsContext.Provider>
+    </BackupContext.Provider>
   )
 }
+
+Root.displayName = 'Root'
 
 export default Root

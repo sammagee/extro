@@ -26,7 +26,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ) => {
     const classes = {
       primary: clsx(
-        'shadow text-gray-950 bg-brand-400 border-t border-brand-400 focus:ring-2 focus:outline-none focus:ring-brand-500',
+        'shadow text-brand-100 bg-brand-500 border-t border-brand-400 focus:ring-2 focus:outline-none focus:ring-brand-500',
         disabled || loading ? 'hover:bg-brand-500' : 'hover:bg-brand-400'
       ),
       secondary: clsx(
@@ -39,7 +39,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         className={clsx(
-          'flex items-center justify-center px-3 py-3 text-sm font-semibold transition-colors duration-200 ease-in-out transform rounded-xl focus:ring-offset-2',
+          'flex items-center justify-center px-6 py-4 text-base font-semibold uppercase transition-colors duration-200 ease-in-out transform rounded-xl focus:ring-offset-2',
           offsetClass,
           (disabled || loading) && 'opacity-50 cursor-not-allowed select-none',
           classes,

@@ -60,6 +60,11 @@
   resolved "https://registry.npmjs.org/@floating-ui/utils/-/utils-0.2.13.tgz#ddb77625ae341489dbb7ec477889fe340974fbbb"
   integrity sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==
 
+"@fontsource/instrument-serif@5":
+  version "5.3.1"
+  resolved "https://registry.npmjs.org/@fontsource/instrument-serif/-/instrument-serif-5.3.1.tgz#d38209fe9c5070ff1d3c6be8413a5951e690a2ae"
+  integrity sha512-Z1xRLMeqGfl774ebhwMG7LeOjheQVb/y8vonL7stYirkT/tKA506JJr2Pa0gwHBaiYMMf6CN+cw9bpPhBKdhHQ==
+
 "@headlessui/react@^2.2.10":
   version "2.2.10"
   resolved "https://registry.npmjs.org/@headlessui/react/-/react-2.2.10.tgz#ad69258abcb9efea27a4b37e06e8c9cafd39ca63"

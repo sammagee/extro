@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" class="font-sans antialiased">
   <head>
-    <title>Extro</title>
+    <title>Extro — Save messages and voicemails from your iPhone backup</title>
 
     <meta charset="UTF-8" />
     <meta name="author" content="Sam Magee" />
@@ -56,9 +56,42 @@
     <link rel="apple-touch-startup-image" href="/pwa/images/apple-splash-1334-750.jpg" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)" />
     <link rel="apple-touch-startup-image" href="/pwa/images/apple-splash-640-1136.jpg" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
     <link rel="apple-touch-startup-image" href="/pwa/images/apple-splash-1136-640.jpg" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)" />
+    <link rel="stylesheet" href="/src/css/landing.css" />
   </head>
-  <body class="bg-[#101113]">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="/src/assets/favicon.png" width="44" height="44" alt="" />
+        Extro
+      </div>
+      <a href="https://github.com/sammagee/extro">
+        GitHub
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 19 19 5M6 5h13v13" />
+        </svg>
+      </a>
+    </header>
+
+    <main>
+      <h1>Some things are<br /><em>worth keeping.</em></h1>
+      <p>Read old messages, listen to voicemails, and save them straight from your iPhone backup.</p>
+      <a class="start" href="/app/">
+        Open Extro
+        <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 12h18m-8-8 8 8-8 8" />
+        </svg>
+      </a>
+    </main>
+
+    <footer>
+      <span>
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="5" y="10" width="14" height="11" rx="2" />
+          <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+        </svg>
+        Your backup stays on your device
+      </span>
+      <a href="https://krafted.dev">Made by Krafted</a>
+    </footer>
   </body>
 </html>
