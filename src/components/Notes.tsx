@@ -216,7 +216,7 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
                   <span
                     role="img"
                     aria-label={run.checked ? 'Checked' : 'Unchecked'}
-                    className="inline-block align-middle mr-2 text-yellow-300"
+                    className="inline-flex align-middle mr-2 text-yellow-300"
                   >
                     <span style={{ fontSize: 0 }}>
                       {run.checked ? '☑ ' : '☐ '}

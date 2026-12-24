@@ -147,12 +147,13 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
             >
               {conversations?.map((conversation) => (
                 <button
-                  className="flex items-center justify-between w-full px-6 py-2 space-x-3 overflow-hidden text-left transition-colors ease-in-out duration-250 rounded-xl focus:outline-none hover:bg-gray-800 focus:bg-gray-800 group"
+                  className="flex items-center justify-between w-full px-2 sm:px-6 py-2 gap-3 overflow-hidden text-left transition-colors ease-in-out duration-250 rounded-xl focus:outline-none hover:bg-gray-800 focus:bg-gray-800 group"
                   key={conversation.id}
                   onClick={() => selectConversation(conversation)}
                 >
                   <div
                     className={clsx(
+                      'min-w-0',
                       visibilityMode === VisibilityMode.Hidden && 'blur-sm'
                     )}
                   >
@@ -164,13 +165,13 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
                     </p>
                   </div>
 
-                  <div className="relative flex items-center flex-shrink-0 -space-x-10 group">
+                  <div className="relative flex items-center flex-shrink-0 group">
                     {conversation.contacts
                       .slice(0, 3)
                       .map((contact: Contact | string, index) => (
                         <Avatar
                           contact={contact}
-                          className="transition-colors ease-in-out duration-250"
+                          className="-ml-2 first:ml-0 transition-colors ease-in-out duration-250"
                           border="border-4 border-gray-900 group-hover:border-gray-800 group-focus:border-gray-800"
                           tooltipPlacement="left"
                           key={index}
@@ -183,7 +184,7 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
                         .map((contact: Contact | string, index) => (
                           <Avatar
                             contact={contact}
-                            className="-ml-10 transition-all ease-in-out duration-250 group-hover:-ml-4"
+                            className="-ml-2 first:ml-0"
                             border="border-4 border-gray-900 group-hover:border-gray-800 group-focus:border-gray-800"
                             tooltipPlacement="left"
                             key={index}
