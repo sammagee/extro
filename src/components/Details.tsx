@@ -30,11 +30,11 @@ const Details = ({
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
       >
-        <div>{summary}</div>
+        <span className="text-left">{summary}</span>
 
         <ChevronDown
           className={clsx(
-            'w-6 h-6 text-gray-500 transform transition-transform ease-in-out duration-250',
+            'w-6 h-6 shrink-0 text-gray-500 transform transition-transform ease-in-out duration-250',
             isOpen && 'rotate-180'
           )}
         />

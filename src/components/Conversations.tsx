@@ -147,12 +147,13 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
             >
               {conversations?.map((conversation) => (
                 <button
-                  className="flex items-center justify-between w-full px-6 py-2 space-x-3 overflow-hidden text-left transition-colors ease-in-out duration-250 rounded-xl focus:outline-none hover:bg-gray-800 focus:bg-gray-800 group"
+                  className="relative flex items-center justify-between w-full px-2 sm:px-6 py-2 gap-3 overflow-hidden text-left transition-colors ease-in-out duration-250 rounded-xl focus:outline-none hover:bg-gray-800 focus:bg-gray-800 group"
                   key={conversation.id}
                   onClick={() => selectConversation(conversation)}
                 >
                   <div
                     className={clsx(
+                      'min-w-0',
                       visibilityMode === VisibilityMode.Hidden && 'blur-sm'
                     )}
                   >
@@ -164,13 +165,13 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
                     </p>
                   </div>
 
-                  <div className="relative flex items-center flex-shrink-0 -space-x-10 group">
+                  <div className="static flex items-center flex-shrink-0 group/participants">
                     {conversation.contacts
                       .slice(0, 3)
                       .map((contact: Contact | string, index) => (
                         <Avatar
                           contact={contact}
-                          className="transition-colors ease-in-out duration-250"
+                          className="-ml-2 first:ml-0 transition-colors ease-in-out duration-250"
                           border="border-4 border-gray-900 group-hover:border-gray-800 group-focus:border-gray-800"
                           tooltipPlacement="left"
                           key={index}
@@ -178,19 +179,21 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
                       ))
                       .reverse()}
 
-                    <div className="absolute right-0 flex items-center flex-shrink-0 transition-opacity ease-in-out opacity-0 hover:opacity-100 duration-250 group">
-                      {conversation.contacts
-                        .map((contact: Contact | string, index) => (
-                          <Avatar
-                            contact={contact}
-                            className="-ml-10 transition-all ease-in-out duration-250 group-hover:-ml-4"
-                            border="border-4 border-gray-900 group-hover:border-gray-800 group-focus:border-gray-800"
-                            tooltipPlacement="left"
-                            key={index}
-                          />
-                        ))
-                        .reverse()}
-                    </div>
+                    {conversation.contacts.length > 3 && (
+                      <div className="absolute right-2 sm:right-6 max-w-[calc(100%-1rem)] sm:max-w-[calc(100%-3rem)] flex flex-row-reverse items-center overflow-x-auto bg-gray-800 invisible group-hover/participants:visible">
+                        {conversation.contacts.map(
+                          (contact: Contact | string, index) => (
+                            <Avatar
+                              contact={contact}
+                              className="-mr-2 first:mr-0"
+                              border="border-4 border-gray-800"
+                              tooltipPlacement="left"
+                              key={index}
+                            />
+                          )
+                        )}
+                      </div>
+                    )}
                   </div>
                 </button>
               ))}
