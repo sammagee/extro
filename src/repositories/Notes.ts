@@ -95,18 +95,19 @@ export function noteList(db: Database) {
   const result =
     db.exec(`SELECT d.Z_PK, ${column('ZTITLE1')}, ${column('ZSNIPPET')},
     ${column('ZISPASSWORDPROTECTED')}, ${column('ZISPINNED')},
-    ${folder ? 'f.ZTITLE2' : 'NULL'}, ${column('ZMODIFICATIONDATE1')}
+    ${folder ? 'f.ZTITLE2' : 'NULL'}, ${column('ZMODIFICATIONDATE1')}, ${column('ZFOLDER')}
     FROM ZICNOTEDATA d JOIN ZICCLOUDSYNCINGOBJECT n ON n.Z_PK = d.ZNOTE
     ${folder ? 'LEFT JOIN ZICCLOUDSYNCINGOBJECT f ON f.Z_PK = n.ZFOLDER' : ''}
     WHERE COALESCE(${column('ZMARKEDFORDELETION')},0) = 0
     ORDER BY 5 DESC, 7 DESC`)
   return (result[0]?.values ?? []).map(
-    ([id, title, snippet, locked, pinned, folder, date]) => ({
+    ([id, title, snippet, locked, pinned, folder, date, folderId]) => ({
       id: Number(id),
       title: String(title || 'Untitled'),
       snippet: String(snippet || ''),
       locked: Boolean(locked),
       pinned: Boolean(pinned),
+      folderId: String(folderId ?? 'other'),
       folder: String(folder || 'Notes'),
       date: date
         ? new Date((Number(date) + 978307200) * 1000).toLocaleDateString()

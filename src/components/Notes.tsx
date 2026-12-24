@@ -89,6 +89,15 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
 
   if (!list) return <p>{error || 'Opening Notes…'}</p>
   if (!list.length) return <p>No notes found.</p>
+  const folders = new Map(list.map((item) => [item.folderId, item.folder]))
+  const labels = new Set<string>()
+  for (const [id, name] of folders) {
+    let label = name
+    let number = 2
+    while (labels.has(label)) label = name + ' (' + number++ + ')'
+    labels.add(label)
+    folders.set(id, label)
+  }
   if (!note)
     return (
       <>
@@ -99,12 +108,14 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
           onChange={(e) => setGroup(e.target.value)}
         >
           <option value="">All folders</option>
-          {Array.from(new Set(list.map((item) => item.folder))).map((name) => (
-            <option key={name}>{name}</option>
+          {Array.from(folders).map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
           ))}
         </select>
         {list
-          .filter((item) => !group || item.folder === group)
+          .filter((item) => !group || item.folderId === group)
           .map((item) => (
             <button
               key={item.id}
