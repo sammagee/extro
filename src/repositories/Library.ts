@@ -31,6 +31,7 @@ export async function inventory(
   const files: Entry[] = []
   const assets = new Map<string, Entry>()
   let notes: Entry | undefined
+  let notesLog: Entry | undefined
   let catalog: Entry | undefined
   const ids = new Set<string>()
   try {
@@ -57,6 +58,7 @@ export async function inventory(
           }
           if (domain === 'AppDomainGroup-group.com.apple.notes') {
             if (path === 'NoteStore.sqlite') notes = item
+            if (path === 'NoteStore.sqlite-wal') notesLog = item
             const identifier = path.match(/(?:^|\/)Media\/([^/]+)\//)?.[1]
             if (identifier) assets.set(identifier.toLowerCase(), item)
           }
@@ -117,6 +119,7 @@ export async function inventory(
     photos,
     files,
     notes,
+    notesLog,
     assets,
     messages: ids.has(Locations.SMS),
     voicemail: ids.has(Locations.Voicemails),

@@ -1,3 +1,4 @@
+import { snapshot } from '../db/snapshot'
 import { useEffect, useRef, useState } from 'react'
 import type { Database } from 'sql.js'
 import { decodeNote, noteList } from '../repositories/Notes'
@@ -19,8 +20,11 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
     async function load() {
       const file = await original(folder, library.notes!)
       const data = await file.arrayBuffer()
+      const log = library.notesLog
+        ? await (await original(folder, library.notesLog)).arrayBuffer()
+        : undefined
       if (!active) return
-      database.current = new sql.Database(new Uint8Array(data))
+      database.current = new sql.Database(snapshot(data, log))
       setList(noteList(database.current))
     }
     load().catch(() => setError('Could not read this Notes database.'))
