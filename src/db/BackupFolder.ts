@@ -1,7 +1,21 @@
+import { unzipSync } from 'fflate'
+
 // Finder backups store Manifest.db at the root and each hashed file under
 // the first two characters of its ID. Only read file contents when requested.
 export interface BackupFolder {
   getFile(id: string): Promise<File>
+}
+
+export async function demoFolder(): Promise<BackupFolder> {
+  const response = await fetch('/demo.zip')
+  if (!response.ok) throw new Error('Sample backup unavailable')
+  const entries = unzipSync(new Uint8Array(await response.arrayBuffer()))
+  const index = new Map<string, File>()
+  for (const [path, bytes] of Object.entries(entries)) {
+    const name = path.split('/').at(-1)!
+    index.set(name, new File([new Uint8Array(bytes)], name))
+  }
+  return indexedFolder(index)
 }
 
 export function nativeFolder(root: FileSystemDirectoryHandle): BackupFolder {
@@ -38,6 +52,10 @@ export async function selectedFolder(files: FileList): Promise<BackupFolder> {
       index.set(file.name, file)
     }
   }
+  return indexedFolder(index)
+}
+
+function indexedFolder(index: Map<string, File>): BackupFolder {
   return {
     async getFile(id) {
       const file = index.get(id)
