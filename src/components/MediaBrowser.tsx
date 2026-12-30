@@ -1,6 +1,9 @@
+import { LibraryView } from './Modal'
+import { useSelection, SelectionMark } from './Selection'
 import type { BackupFolder } from '../db/BackupFolder'
 import {
   ChevronLeft,
+  ChevronRight,
   Search,
   CalendarDays,
   Grid3X3,
@@ -172,12 +175,8 @@ function Preview({
           Preview unavailable
         </object>
       )}
-      {!thumbnail && file && (
+      {!thumbnail && file && heic && (
         <div className="flex flex-wrap gap-4 py-3 text-emerald-400">
-          <button onClick={() => save(file, item.name)}>
-            <Download className="inline mr-2" size={17} />
-            Save original
-          </button>
           {heic && url && (
             <a href={url} download={item.name.replace(/\.hei[cf]$/i, '.jpg')}>
               <Download className="inline mr-2" size={17} />
@@ -298,33 +297,76 @@ export default function MediaBrowser({
           selected.path.replace(/\.[^.]+$/, '') &&
         /\.mov$/i.test(item.name) !== /\.mov$/i.test(selected.name)
     )
+  const name = photos ? 'Photos' : prefix.split('/').at(-2) || 'Files'
+  async function saveItems(group: Entry[]) {
+    if (group.length === 1)
+      save(await original(folder, group[0]), group[0].name)
+    else await archive(folder, group, name)
+  }
+  const selection = useSelection(
+    children,
+    select,
+    saveItems,
+    'Save original' + (children.length > 1 ? 's' : '')
+  )
+  const { chosen } = selection
+  function back() {
+    setError('')
+    if (selected) select(undefined)
+    else
+      navigate(
+        prefix
+          .split('/')
+          .slice(0, -2)
+          .map((part) => part + '/')
+          .join('')
+      )
+  }
   return (
-    <>
+    <LibraryView
+      selecting={!!chosen}
+      key={selected?.id ?? prefix}
+      title={chosen ? chosen.size + ' selected' : (selected?.name ?? name)}
+      back={!chosen && (selected || prefix) ? back : undefined}
+      actions={
+        selected ? (
+          <button
+            aria-label="Save original"
+            className="nav-action"
+            onClick={() =>
+              saveItems([selected]).catch(() =>
+                setError('Original unavailable.')
+              )
+            }
+          >
+            <Download />
+          </button>
+        ) : (
+          selection.actions
+        )
+      }
+    >
+      {selection.menu}
       {error && <p role="alert">{error}</p>}
       {selected ? (
         <>
-          <div className="flex justify-between text-emerald-400 py-2">
+          <div className="flex items-center justify-between text-sm text-gray-300 mb-2">
             <button
-              onClick={() => {
-                select(undefined)
-                setError('')
-              }}
-            >
-              <ChevronLeft className="inline" size={18} /> Back
-            </button>
-            <button
-              className="disabled:opacity-40"
+              className="nav-action"
+              aria-label="Previous"
               disabled={!index}
               onClick={() => move(-1)}
             >
-              Previous
+              <ChevronLeft />
             </button>
+            {selected.date || index + 1 + ' / ' + children.length}
             <button
-              className="disabled:opacity-40"
+              className="nav-action"
+              aria-label="Next"
               disabled={index === children.length - 1}
               onClick={() => move(1)}
             >
-              Next
+              <ChevronRight />
             </button>
           </div>
           <div
@@ -334,12 +376,6 @@ export default function MediaBrowser({
               if (Math.abs(dx) > 60) move(dx < 0 ? 1 : -1)
             }}
           >
-            <h3 className="py-2 font-semibold">
-              {selected.name}{' '}
-              <span className="text-sm font-normal text-gray-400">
-                {selected.date}
-              </span>
-            </h3>
             {query && (
               <p className="mb-3 text-xs text-gray-400">{selected.path}</p>
             )}
@@ -356,7 +392,7 @@ export default function MediaBrowser({
                 }
               >
                 <FileArchive className="inline mr-2" size={17} />
-                Save photo and video together
+                Save pair as ZIP
               </button>
             )}
           </div>
@@ -384,41 +420,23 @@ export default function MediaBrowser({
           ) : (
             <>
               <div className="flex items-center justify-between gap-2 mb-3">
-                {prefix && (
+                {!chosen && (
                   <button
-                    className="bg-white/10 p-2 rounded-full"
-                    aria-label="Back"
+                    className="nav-action"
+                    disabled={busy}
+                    aria-label="Save folder as ZIP"
                     onClick={() =>
-                      navigate(
-                        prefix
-                          .split('/')
-                          .slice(0, -2)
-                          .map((p) => p + '/')
-                          .join('')
-                      )
+                      download(items, prefix.split('/').at(-2) || 'Documents')
                     }
                   >
-                    <ChevronLeft size={19} />
+                    <FileArchive /> {busy ? 'Saving…' : 'Save folder'}
                   </button>
                 )}
-                <h3 className="truncate font-semibold" title={prefix}>
-                  {prefix.split('/').at(-2) || 'App documents'}
-                </h3>
-                <button
-                  className="flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-3 py-2 text-sm"
-                  disabled={busy}
-                  aria-label="Save folder as ZIP"
-                  onClick={() =>
-                    download(items, prefix.split('/').at(-2) || 'Documents')
-                  }
-                >
-                  <FileArchive size={16} />
-                  {busy ? 'Saving…' : 'Save ZIP'}
-                </button>
               </div>
               <label className="flex items-center gap-2 px-4 py-2 bg-[#1c1c1e] rounded-full text-gray-400 mb-5 focus-within:ring-2">
                 <Search size={19} />
                 <input
+                  disabled={!!chosen || selection.busy}
                   type="search"
                   aria-label="Search files"
                   placeholder="Search"
@@ -440,24 +458,25 @@ export default function MediaBrowser({
                 : 'grid grid-cols-3 gap-x-3 gap-y-6 items-start'
             }
           >
-            {Array.from(folders, (name) => (
-              <button
-                key={name}
-                className="min-w-0 hover:brightness-110"
-                title={name}
-                onClick={() => navigate(prefix + name + '/')}
-              >
-                <span className="flex items-center justify-center mx-auto size-16 sm:size-20">
-                  <Folder
-                    className="size-full text-sky-300 fill-sky-400"
-                    strokeWidth={1}
-                  />
-                </span>
-                <span className="line-clamp-2 mt-2 text-sm leading-tight">
-                  {name}
-                </span>
-              </button>
-            ))}
+            {!chosen &&
+              Array.from(folders, (name) => (
+                <button
+                  key={name}
+                  className="min-w-0 hover:brightness-110"
+                  title={name}
+                  onClick={() => navigate(prefix + name + '/')}
+                >
+                  <span className="flex items-center justify-center mx-auto size-16 sm:size-20">
+                    <Folder
+                      className="size-full text-sky-300 fill-sky-400"
+                      strokeWidth={1}
+                    />
+                  </span>
+                  <span className="line-clamp-2 mt-2 text-sm leading-tight">
+                    {name}
+                  </span>
+                </button>
+              ))}
             {children
               .slice(page * pageSize, (page + 1) * pageSize)
               .map((item, i, list) => (
@@ -474,10 +493,10 @@ export default function MediaBrowser({
                     title={[item.name, item.date].filter(Boolean).join(' · ')}
                     className={
                       photos
-                        ? 'aspect-square overflow-hidden rounded-[2px] bg-gray-800 hover:brightness-110 transition'
-                        : 'min-w-0 hover:brightness-110'
+                        ? 'selectable aspect-square overflow-hidden rounded-[2px] bg-gray-800 hover:brightness-110 transition'
+                        : 'selectable min-w-0 hover:brightness-110'
                     }
-                    onClick={() => select(item)}
+                    {...selection.bind(item)}
                   >
                     {photos ? (
                       <>
@@ -499,6 +518,11 @@ export default function MediaBrowser({
                         )}
                       </>
                     )}
+                    {chosen && (
+                      <span className="absolute top-1 right-1 rounded-full bg-black/50 pointer-events-none">
+                        <SelectionMark checked={chosen.has(item)} />
+                      </span>
+                    )}
                   </button>
                 </Fragment>
               ))}
@@ -519,6 +543,6 @@ export default function MediaBrowser({
           )}
         </>
       )}
-    </>
+    </LibraryView>
   )
 }

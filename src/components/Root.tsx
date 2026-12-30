@@ -4,7 +4,6 @@ import {
   type BackupFolder,
 } from '../db/BackupFolder'
 import { hasNativePicker } from '../utils/support'
-import { List } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
 import { Sqlite3Static } from '@sqlite.org/sqlite-wasm'
 import BackupContext from '../contexts/BackupContext'
@@ -126,21 +125,15 @@ const Root = () => {
     <BackupContext.Provider value={{ sql, backupFolder }}>
       <ContactsContext.Provider value={contacts}>
         <div className="mt-6 prose prose-xl text-gray-200">
-          <p className="font-semibold">
-            Follow the steps below to access your data:
-          </p>
-
           <Info type="note">
-            These steps use Finder on a Mac. If you already have an unencrypted
-            backup, you can open its folder directly in step 3. On iPhone or
-            iPad, make the folder available in Files first (iOS or iPadOS 18.4
-            or later).
+            Already have an unencrypted backup? On iPhone or iPad, save its
+            folder in Files first (iOS or iPadOS 18.4+).
             <button
               className="block mt-2 underline"
               disabled={loadingBackup}
               onClick={open}
             >
-              Go to Open Backup Folder
+              Skip to step 3
             </button>
           </Info>
 
@@ -151,20 +144,19 @@ const Root = () => {
                 open={step === Step.Backup}
               >
                 <p className="!mt-2 text-base">
-                  Plug your iPhone into your Mac, then open Finder. You should
-                  see your iPhone&apos;s name show up in Finder&apos;s sidebar.
-                  Click that name. Then click the &quot;Back Up&quot; button and
-                  wait for it to finish.
+                  Connect your iPhone to your Mac. In Finder, select your
+                  iPhone, choose an unencrypted local backup, then click{' '}
+                  <strong>Back Up Now</strong>.
                 </p>
 
                 <Button ref={backupBtn} className="w-full" onClick={locate}>
-                  I&apos;m backed up
+                  Continue
                 </Button>
               </Details>
             </li>
             <li>
               <Details
-                summary="Locate your backup folder"
+                summary="Find the backup"
                 disabled={[Step.Backup].includes(step)}
                 open={step === Step.Locate}
               >
@@ -176,28 +168,18 @@ const Root = () => {
                 </p>
 
                 <p className="text-base">
-                  You should now see a list of folders with names like <br />
-                  <code>00000000-0000000000000000</code>. Locate the folder that
-                  was most recently modified. Move or copy this folder to be
-                  another folder that is more easily accessible (e.g. your{' '}
-                  <code>Downloads</code> folder).
+                  Sort by Date Modified. Copy the latest numbered folder to
+                  Downloads.
                 </p>
 
-                <Info>
-                  You will be able to find the most recent backup by changing
-                  your Finder display mode to&nbsp;&nbsp;
-                  <List className="relative inline-block w-3 h-3 -mt-0.5 text-gray-400" />
-                  . It will be the most recently modified folder.
-                </Info>
-
                 <Button ref={locateBtn} className="w-full mt-6" onClick={open}>
-                  Found It
+                  Continue
                 </Button>
               </Details>
             </li>
             <li>
               <Details
-                summary="Open your backup folder"
+                summary="Open the folder"
                 disabled={[Step.Backup, Step.Locate].includes(step)}
                 open={step === Step.Open}
               >
@@ -240,9 +222,7 @@ const Root = () => {
                     <span className="flex-shrink-0 inline-block w-5" />
                   )}
 
-                  <span className="flex-1 mx-4 text-center">
-                    Open Backup Folder
-                  </span>
+                  <span className="flex-1 mx-4 text-center">Choose folder</span>
 
                   {loadingBackup && <LoadingIndicator color="text-brand-100" />}
                 </Button>
@@ -250,7 +230,7 @@ const Root = () => {
             </li>
             <li>
               <Details
-                summary="Choose what you would like to export"
+                summary="Browse & save"
                 disabled={!backupFolder}
                 open={step === Step.View}
               >
@@ -272,8 +252,7 @@ const Root = () => {
                         !library.files.length &&
                         !library.notes &&
                         'No supported items found. '}
-                      Only items listed in this backup appear here.
-                      iCloud-synced content may be missing.
+                      iCloud items may be missing.
                     </p>
                   </div>
                 )}

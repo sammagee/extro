@@ -45,7 +45,11 @@ class ConversationRepository implements Repository<Conversation[]> {
         const contacts = handles.map((handle) => {
           const index = parsePhoneNumberFromString(handle)?.number.toString()
 
-          return index ? this.contacts[index] || handle : handle
+          return (
+            this.contacts[
+              handle.includes('@') ? handle.toLowerCase() : (index ?? '')
+            ] || handle
+          )
         })
         const contactNames = contacts.map((contact) =>
           contact instanceof Contact

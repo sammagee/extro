@@ -1,32 +1,25 @@
 import {
   Dialog,
+  useClose,
   DialogBackdrop,
   DialogPanel,
   Transition,
 } from '@headlessui/react'
+import { ChevronLeft, X } from 'lucide-react'
+import ScrollArea from './ScrollArea'
 import React, { Fragment, ReactNode } from 'react'
 
 interface ModalProps {
-  actions?: ReactNode
   children: ReactNode
-  icon?: ReactNode
   isOpen: boolean
   setIsOpen: (isOpen: boolean) => void
-  title: string
 }
 
-const Modal = ({
-  actions,
-  children,
-  icon,
-  isOpen,
-  setIsOpen,
-  title,
-}: ModalProps) => {
+const Modal = ({ children, isOpen, setIsOpen }: ModalProps) => {
   return (
     <Transition show={isOpen} as={Fragment}>
       <Dialog
-        className="fixed inset-0 z-30 flex items-end justify-center w-full min-h-screen p-4 text-center sm:items-center"
+        className="fixed inset-0 z-30 flex items-end justify-center w-full p-2 sm:p-4 text-center sm:items-center"
         onClose={() => setIsOpen(false)}
       >
         <Transition.Child
@@ -50,25 +43,8 @@ const Modal = ({
           leaveFrom="translate-y-0 opacity-100 sm:scale-100"
           leaveTo="translate-y-4 opacity-0 sm:translate-y-0 sm:scale-95"
         >
-          <DialogPanel className="w-full text-left align-bottom transition-all transform bg-black border border-white/15 rounded-[28px] shadow-xl sm:my-8 sm:align-center sm:max-w-lg">
-            <div className="p-4 sm:p-6">
-              <div className="min-w-0">
-                <header className="flex items-center">
-                  <Dialog.Title className="flex items-center text-3xl font-bold tracking-tight leading-tight text-white">
-                    {icon && <span className="mr-2 text-gray-400">{icon}</span>}
-                    {title}
-                  </Dialog.Title>
-                </header>
-
-                <div className="mt-3 text-gray-400">{children}</div>
-              </div>
-            </div>
-
-            {actions && (
-              <div className="flex flex-row-reverse items-center justify-start px-4 py-2 border-t border-white/10 sm:px-6 sm:py-3">
-                {actions}
-              </div>
-            )}
+          <DialogPanel className="w-full min-w-0 max-h-[95dvh] overflow-auto text-left align-bottom transition-all transform bg-black border border-white/15 rounded-[28px] shadow-xl sm:my-8 sm:align-center sm:max-w-lg">
+            <div className="p-3 sm:p-5 text-gray-100">{children}</div>
           </DialogPanel>
         </Transition.Child>
       </Dialog>
@@ -77,3 +53,49 @@ const Modal = ({
 }
 
 export default Modal
+
+type HeaderProps = {
+  title: string
+  back?: () => void
+  selecting?: boolean
+  actions?: ReactNode
+}
+
+export function Header({ title, back, actions, selecting }: HeaderProps) {
+  const close = useClose()
+  return (
+    <header className="flex items-center gap-1 mb-3">
+      {back && (
+        <button className="nav-action" aria-label="Back" onClick={back}>
+          <ChevronLeft />
+        </button>
+      )}
+      <Dialog.Title
+        className="truncate flex-1 px-1 text-xl sm:text-2xl font-bold tracking-tight text-white"
+        title={title}
+      >
+        {title}
+      </Dialog.Title>
+      {actions}
+      {!selecting && (
+        <button className="nav-action" aria-label="Close" onClick={close}>
+          <X />
+        </button>
+      )}
+    </header>
+  )
+}
+
+export function LibraryView({
+  children,
+  ...header
+}: HeaderProps & { children: ReactNode }) {
+  return (
+    <>
+      <Header {...header} />
+      <ScrollArea className="max-h-[67dvh] text-base [overflow-wrap:anywhere]">
+        {children}
+      </ScrollArea>
+    </>
+  )
+}

@@ -142,6 +142,14 @@ export async function archive(
   items: Entry[],
   filename: string
 ) {
+  return saveArchive(items, filename, (item) => original(folder, item))
+}
+
+export async function saveArchive<T extends { path: string }>(
+  items: T[],
+  filename: string,
+  read: (item: T) => Promise<Blob>
+) {
   const data: Record<string, Uint8Array> = Object.create(null)
   let size = 0
   for (const item of items) {
@@ -155,7 +163,7 @@ export async function archive(
       item.path in data
     )
       throw new Error('Invalid or duplicate path')
-    const file = await original(folder, item)
+    const file = await read(item)
     size += file.size
     if (size > 256 * 1024 * 1024) throw new Error('Folder too large')
     data[item.path] = new Uint8Array(await file.arrayBuffer())
