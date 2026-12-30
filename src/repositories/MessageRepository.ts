@@ -36,7 +36,8 @@ export default class MessageRepository {
         const number = fromMe
           ? undefined
           : parsePhoneNumberFromString(sender)?.number
-        contact = number ? (this.contacts[number] ?? sender) : sender
+        const key = sender.includes('@') ? sender.toLowerCase() : number
+        contact = key ? (this.contacts[key] ?? sender) : sender
         senders.set(sender, contact)
       }
       page.push(

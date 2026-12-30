@@ -7,7 +7,11 @@ export default class Contact implements IContact {
   public firstName?: string
   public lastName?: string
 
-  constructor(firstName: string, lastName: string) {
+  constructor(
+    firstName: string,
+    lastName: string,
+    public recordId?: number
+  ) {
     this.firstName = firstName
     this.lastName = lastName
   }
@@ -17,12 +21,9 @@ export default class Contact implements IContact {
   }
 
   public getInitials(): string {
-    return (
-      this.getFullName()
-        .replace(/[^a-zA-Z\s]/g, '')
-        .match(/\b\w/g)
-        ?.join('')
-        .toUpperCase() || ''
-    )
+    return [this.firstName, this.lastName]
+      .map((name) => Array.from(name?.trim() || '')[0] || '')
+      .join('')
+      .toUpperCase()
   }
 }

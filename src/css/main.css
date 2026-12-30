@@ -15,6 +15,14 @@
     @apply bg-black/30;
   }
 
+  .nav-action {
+    @apply inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full bg-white/10 px-3 text-sm font-medium text-white hover:bg-white/20 disabled:opacity-40;
+  }
+
+  .nav-action > svg {
+    @apply size-5;
+  }
+
   .scroll-viewport {
     will-change: scroll-position;
     overflow-y: auto;
@@ -84,4 +92,19 @@
     right: 5px;
     transform: scaleX(-1);
   }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .voice-row:not(:hover, :focus-within, [data-playing="true"]) .voice-actions {
+    position: absolute;
+    right: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+}
+
+.selectable {
+  user-select: none;
+  -webkit-touch-callout: none;
 }

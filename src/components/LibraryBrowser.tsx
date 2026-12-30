@@ -1,5 +1,4 @@
 import type { BackupFolder } from '../db/BackupFolder'
-import ScrollArea from './ScrollArea'
 import CategoryButton from './CategoryButton'
 import { Images, Folder, StickyNote } from 'lucide-react'
 import { useContext, useState } from 'react'
@@ -8,8 +7,7 @@ import PreferencesContext, {
   VisibilityMode,
 } from '../contexts/PreferencesContext'
 import type { Library } from '../repositories/Library'
-import Button from './Button'
-import Modal from './Modal'
+import Modal, { LibraryView } from './Modal'
 import MediaBrowser from './MediaBrowser'
 import Notes from './Notes'
 
@@ -41,32 +39,22 @@ export default function LibraryBrowser(props: BrowserProps) {
             onClick={() => setCategory(choice)}
           />
         ))}
-      <Modal
-        isOpen={!!category}
-        setIsOpen={() => setCategory(undefined)}
-        title={category?.name === 'Photos' ? 'Library' : (category?.name ?? '')}
-        icon={category && <category.icon />}
-        actions={
-          <Button variant="secondary" onClick={() => setCategory(undefined)}>
-            Done
-          </Button>
-        }
-      >
-        <ScrollArea className="max-h-[60dvh] text-gray-100 text-base break-words [overflow-wrap:anywhere]">
-          {hidden ? (
-            <p>Switch visibility to Visible to preview and save these items.</p>
-          ) : category?.name === 'Notes' ? (
-            <Notes {...props} />
-          ) : (
-            category && (
-              <MediaBrowser
-                folder={props.folder}
-                entries={category.name === 'Photos' ? photos : files}
-                photos={category.name === 'Photos'}
-              />
-            )
-          )}
-        </ScrollArea>
+      <Modal isOpen={!!category} setIsOpen={() => setCategory(undefined)}>
+        {hidden ? (
+          <LibraryView title={category?.name ?? ''}>
+            Switch to Visible to browse and save items.
+          </LibraryView>
+        ) : category?.name === 'Notes' ? (
+          <Notes {...props} />
+        ) : (
+          category && (
+            <MediaBrowser
+              folder={props.folder}
+              entries={category.name === 'Photos' ? photos : files}
+              photos={category.name === 'Photos'}
+            />
+          )
+        )}
       </Modal>
     </>
   )
