@@ -12,8 +12,11 @@ export function useSelection<T extends { name?: string; title?: string }>(
   const [target, setTarget] = useState<T>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const timer = useRef<number | undefined>(undefined)
-  const cancel = () => window.clearTimeout(timer.current)
+  const hold = useRef<{ timer: number; x: number; y: number } | null>(null)
+  const cancel = () => {
+    if (hold.current) window.clearTimeout(hold.current.timer)
+    hold.current = null
+  }
   useEffect(() => cancel, [])
 
   function toggle(item: T) {
@@ -54,11 +57,20 @@ export function useSelection<T extends { name?: string; title?: string }>(
       },
       onPointerDown: (event: PointerEvent) => {
         cancel()
-        if (event.pointerType === 'mouse' || chosen || busy) return
-        timer.current = window.setTimeout(() => setTarget(item), 550)
+        if (!event.isPrimary || event.pointerType === 'mouse' || chosen || busy)
+          return
+        hold.current = {
+          x: event.clientX,
+          y: event.clientY,
+          timer: window.setTimeout(() => setTarget(item), 550),
+        }
       },
       onPointerCancel: cancel,
-      onPointerMove: cancel,
+      onPointerMove: (event: PointerEvent) => {
+        if (!hold.current) return
+        const { x, y } = hold.current
+        if (Math.hypot(event.clientX - x, event.clientY - y) > 10) cancel()
+      },
       onPointerUp: cancel,
       onPointerLeave: cancel,
     }
