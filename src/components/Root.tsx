@@ -260,7 +260,7 @@ const Root = () => {
                         Sample backup · Voice by ElevenLabs
                       </p>
                     )}
-                    <div className="mt-5 overflow-hidden rounded-xl bg-gray-800 divide-y divide-gray-700 empty:hidden">
+                    <div className="mt-5 overflow-hidden rounded-xl bg-gray-800 empty:hidden">
                       {library.messages && <Conversations />}
                       {library.voicemail && <Voicemails ref={voicemailsBtn} />}
                       <LibraryBrowser

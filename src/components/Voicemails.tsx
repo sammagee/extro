@@ -10,7 +10,7 @@ import {
   ArrowDown,
 } from 'lucide-react'
 import useBackupList from '../hooks/useBackupList'
-import BenzAMRRecorder from 'benz-amr-recorder'
+import { startVoicemail } from '../utils/voicemailAudio'
 import clsx from 'clsx'
 import dayjs from 'dayjs'
 import React, {
@@ -58,7 +58,7 @@ const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
     return backupFolder?.getFile(location)
   }
 
-  const player = useRef<BenzAMRRecorder | null>(null)
+  const player = useRef<ReturnType<typeof startVoicemail> | null>(null)
   const [audioError, setAudioError] = useState('')
 
   function stop() {
@@ -72,26 +72,20 @@ const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
   async function play(id: string) {
     stop()
     setAudioError('')
-    const audio = new BenzAMRRecorder()
-    player.current = audio
-    setCurrentVoicemail(id)
+    let audio: ReturnType<typeof startVoicemail> | undefined
     try {
-      const file = await getFile(id)
-      if (!file) throw new Error()
-      if (player.current !== audio) return
-      await audio.initWithBlob(file)
-      if (player.current !== audio) return
-      audio.onEnded(() => {
-        if (player.current === audio) {
-          player.current = null
-          setCurrentVoicemail(undefined)
+      audio = startVoicemail()
+      player.current = audio
+      setCurrentVoicemail(id)
+      await audio.play(
+        () => getFile(id),
+        () => {
+          if (player.current === audio) stop()
         }
-      })
-      audio.play()
+      )
     } catch {
-      if (player.current !== audio) return
-      player.current = null
-      setCurrentVoicemail(undefined)
+      if (audio && player.current !== audio) return
+      stop()
       setAudioError('Couldn’t play this voicemail.')
     }
   }
@@ -117,10 +111,7 @@ const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
     if (!currentVoicemail) return
     const interval = setInterval(() => {
       const audio = player.current
-      if (audio?.getDuration())
-        setCurrentVoicemailProgress(
-          (100 * audio.getCurrentPosition()) / audio.getDuration()
-        )
+      if (audio) setCurrentVoicemailProgress(audio.progress())
     }, 500)
     return () => clearInterval(interval)
   }, [currentVoicemail])
@@ -167,7 +158,7 @@ const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
                 {voicemails.map((voicemail) => (
                   <div
                     key={voicemail.id}
-                    className="voice-row flex items-center gap-2 py-2 border-b border-white/10"
+                    className="list-row voice-row flex items-center gap-2 py-2 before:left-13"
                     data-playing={currentVoicemail === voicemail.id}
                   >
                     <Avatar

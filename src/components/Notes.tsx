@@ -216,7 +216,7 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
               {items.map((item) => (
                 <button
                   key={item.id}
-                  className="selectable flex items-center gap-3 w-full pl-4 aria-pressed:bg-white/10 text-left hover:bg-white/5 focus-visible:-outline-offset-2 last:[&>span]:border-b-0"
+                  className="selectable flex items-center gap-3 w-full pl-4 aria-pressed:bg-white/10 text-left hover:bg-white/5 focus-visible:-outline-offset-2 [&+button>span]:border-t"
                   {...(item.locked
                     ? { disabled: !!chosen, onClick: () => open(item) }
                     : selection.bind(item))}
@@ -227,7 +227,7 @@ export default function Notes({ sql, folder, library }: BrowserProps) {
                     ) : (
                       <SelectionMark checked={chosen.has(item)} />
                     ))}
-                  <span className="block min-w-0 flex-1 border-b border-white/15 py-2.5 pr-4">
+                  <span className="block min-w-0 flex-1 border-white/15 py-2.5 pr-4">
                     <strong className="block truncate font-semibold">
                       {item.title}
                     </strong>

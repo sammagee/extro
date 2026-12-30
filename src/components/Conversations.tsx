@@ -116,7 +116,7 @@ const Conversations = forwardRef<HTMLButtonElement>(({}, ref) => {
               >
                 {conversations?.map((conversation) => (
                   <button
-                    className="relative flex items-center justify-between w-full px-2 py-2 gap-3 overflow-hidden text-left transition-colors ease-in-out duration-250 rounded-xl focus:outline-none hover:bg-gray-800 focus:bg-gray-800 group"
+                    className="list-row before:left-17 relative flex items-center justify-between w-full px-2 py-2 gap-3 overflow-hidden text-left transition-colors ease-in-out duration-250 focus:outline-none hover:bg-gray-800 focus:bg-gray-800 group"
                     key={conversation.id}
                     onClick={() => selectConversation(conversation)}
                   >
