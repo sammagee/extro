@@ -56,12 +56,19 @@ export default Modal
 
 type HeaderProps = {
   title: string
+  subtitle?: string
   back?: () => void
   selecting?: boolean
   actions?: ReactNode
 }
 
-export function Header({ title, back, actions, selecting }: HeaderProps) {
+export function Header({
+  title,
+  subtitle,
+  back,
+  actions,
+  selecting,
+}: HeaderProps) {
   const close = useClose()
   return (
     <header className="flex items-center gap-1 mb-3">
@@ -75,6 +82,11 @@ export function Header({ title, back, actions, selecting }: HeaderProps) {
         title={title}
       >
         {title}
+        {subtitle && (
+          <span className="block text-xs font-normal tracking-normal text-gray-400">
+            {subtitle}
+          </span>
+        )}
       </Dialog.Title>
       {actions}
       {!selecting && (

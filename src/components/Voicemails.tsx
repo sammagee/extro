@@ -33,7 +33,9 @@ import LoadingIndicator from './icons/LoadingIndicator'
 import Modal, { Header } from './Modal'
 import RadialProgress from './RadialProgress'
 
-const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
+type Props = { sample: boolean }
+
+const Voicemails = forwardRef<HTMLButtonElement, Props>(({ sample }, ref) => {
   const { visibilityMode } = useContext<IPreferencesContext>(PreferencesContext)
   const {
     isOpen,
@@ -145,7 +147,10 @@ const Voicemails = forwardRef<HTMLButtonElement>(({}, ref) => {
         }}
       >
         <ContactPhotos>
-          <Header title="Voicemail" />
+          <Header
+            title="Voicemail"
+            subtitle={sample ? 'Voice by elevenlabs.io' : undefined}
+          />
           {audioError && <p role="alert">{audioError}</p>}
           {!voicemails.length && <p>No voicemail found.</p>}
           {voicemails.length > 0 && (

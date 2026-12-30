@@ -256,13 +256,13 @@ const Root = () => {
                 {contacts && library && backupFolder && sql && (
                   <div ref={choices}>
                     {sample && (
-                      <p className="text-sm text-gray-400">
-                        Sample backup · Voice by ElevenLabs
-                      </p>
+                      <p className="text-sm text-gray-400">Sample backup</p>
                     )}
                     <div className="mt-5 overflow-hidden rounded-xl bg-gray-800 empty:hidden">
                       {library.messages && <Conversations />}
-                      {library.voicemail && <Voicemails ref={voicemailsBtn} />}
+                      {library.voicemail && (
+                        <Voicemails ref={voicemailsBtn} sample={sample} />
+                      )}
                       <LibraryBrowser
                         library={library}
                         folder={backupFolder}
