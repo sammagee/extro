@@ -1,4 +1,5 @@
 import {
+  demoFolder,
   nativeFolder,
   selectedFolder,
   type BackupFolder,
@@ -30,13 +31,16 @@ enum Step {
   View,
 }
 
+const demo = new URLSearchParams(window.location.search).has('demo')
+
 const Root = () => {
   const [sql, setSql] = useState<Sqlite3Static | null>(null)
   const [backupFolder, setBackupFolder] = useState<BackupFolder | null>(null)
   const [library, setLibrary] = useState<Library>()
   const [contacts, setContacts] = useState<ContactEntries | null>(null)
   const [loadingBackup, setLoadingBackup] = useState<boolean>(false)
-  const [step, setStep] = useState<Step>(Step.Backup)
+  const [step, setStep] = useState<Step>(demo ? Step.Open : Step.Backup)
+  const [sample, setSample] = useState(false)
   const backupBtn = useRef<HTMLButtonElement>(null)
   const locateBtn = useRef<HTMLButtonElement>(null)
   const folderInput = useRef<HTMLInputElement>(null)
@@ -62,7 +66,7 @@ const Root = () => {
     }, 100)
   }
 
-  const view = async (files?: FileList) => {
+  const view = async (files?: FileList | 'demo') => {
     if (!sql || loadingBackup) return
     if (!files && !hasNativePicker()) {
       folderInput.current?.click()
@@ -76,9 +80,11 @@ const Root = () => {
       setBackupFolder(null)
       setLibrary(undefined)
       const folder =
-        source instanceof FileList
-          ? await selectedFolder(source)
-          : nativeFolder(source)
+        source === 'demo'
+          ? await demoFolder()
+          : source instanceof FileList
+            ? await selectedFolder(source)
+            : nativeFolder(source)
       const nextLibrary = await inventory(sql, folder)
       let nextContacts: ContactEntries = {}
       try {
@@ -91,6 +97,7 @@ const Root = () => {
       } catch {
         // Contacts only provide display names for calls and messages.
       }
+      setSample(source === 'demo')
       setLibrary(nextLibrary)
       setBackupFolder(folder)
       setContacts(nextContacts)
@@ -98,7 +105,9 @@ const Root = () => {
       if (!(error instanceof DOMException && error.name === 'AbortError')) {
         setStep(Step.Open)
         window.alert(
-          'Could not read the backup index. Choose an unencrypted iPhone backup folder.'
+          files === 'demo'
+            ? 'Could not open the sample backup. Reload to try again.'
+            : 'Could not read the backup index. Choose an unencrypted iPhone backup folder.'
         )
       }
       return
@@ -118,8 +127,18 @@ const Root = () => {
   useEffect(() => backupBtn.current?.focus(), [backupBtn])
 
   useEffect(() => {
-    initSQLite().then((instance) => setSql(instance))
+    let active = true
+    initSQLite().then((instance) => {
+      if (active) setSql(instance)
+    })
+    return () => {
+      active = false
+    }
   }, [])
+
+  useEffect(() => {
+    if (sql && demo) void view('demo')
+  }, [sql])
 
   return (
     <BackupContext.Provider value={{ sql, backupFolder }}>
@@ -236,9 +255,14 @@ const Root = () => {
               >
                 {contacts && library && backupFolder && sql && (
                   <div ref={choices}>
-                    <div className="mt-5 overflow-hidden rounded-xl bg-gray-800 divide-y divide-gray-700 empty:hidden">
+                    {sample && (
+                      <p className="text-sm text-gray-400">Sample backup</p>
+                    )}
+                    <div className="mt-5 overflow-hidden rounded-xl bg-gray-800 empty:hidden">
                       {library.messages && <Conversations />}
-                      {library.voicemail && <Voicemails ref={voicemailsBtn} />}
+                      {library.voicemail && (
+                        <Voicemails ref={voicemailsBtn} sample={sample} />
+                      )}
                       <LibraryBrowser
                         library={library}
                         folder={backupFolder}

@@ -96,6 +96,14 @@ h1 span {
   font-weight: 650;
 }
 
+.demo-link {
+  width: fit-content;
+  margin: 10px auto 0;
+  padding: 10px;
+  color: #34d399;
+  font-size: 15px;
+}
+
 .start:hover {
   background: #34d399;
   text-decoration: none;
